@@ -498,6 +498,71 @@ button.primary:hover:not(:disabled) {
   stroke-dasharray: 1.5 1.5;
 }
 
+/* The 3D trial. Light comes from above: roof, front and side go from light to dark. */
+.look {
+  display: block;
+  margin-top: 0.6rem;
+}
+
+.iso {
+  --who: var(--line);
+}
+
+.iso .roof { fill: color-mix(in srgb, var(--who) 10%, #fff); }
+.iso .front { fill: color-mix(in srgb, var(--who) 28%, #fff); }
+.iso .side { fill: color-mix(in srgb, var(--who) 48%, #fff); }
+
+.iso .roof,
+.iso .front,
+.iso .side {
+  stroke: color-mix(in srgb, var(--who) 60%, #fff);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.iso .money.dark { fill: #c98f00; }
+.iso .money.light { fill: #ffd451; }
+
+.filling {
+  transition: opacity 0.3s;
+}
+
+.glass {
+  fill: rgb(150 195 225 / 22%);
+  stroke: var(--ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+.rim {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.iso .posts { --who: var(--ink); }
+
+.board {
+  transition: transform 0.5s ease-in-out;
+}
+
+.iso .part:hover .hit { fill: transparent; }
+
+.iso .part:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.town { --who: #7d9a86; }
+.home { --who: #c9a56a; }
+.home .tiles { fill: var(--go); }
+.home .tiles.shade { fill: #135c38; }
+.home.s .tiles { fill: var(--stop-soft); }
+.home.s .tiles.shade { fill: #eeb4ac; }
+.home .stop { fill: none; stroke: var(--stop); stroke-width: 1.8; }
+.home .plot { fill: none; stroke: var(--line); stroke-width: 0.7; stroke-dasharray: 1.5 1.5; }
+
 /* Explanations */
 .explain {
   grid-area: explain;

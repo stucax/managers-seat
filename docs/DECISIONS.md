@@ -56,3 +56,4 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | The report also shows the best decision | A report with only the worst mistake discourages beginners. |
 | The game lives in the address of the page | It can be shared without a server or accounts, and reloading does not lose the game. The engine checks everything in it, because anyone can edit a link. |
 | An isometric look will be tested in one scene after the game works | The game changes the screen, so a scene built earlier would have to be redone. |
+| The isometric trial is one scene, behind `?look=3d`, next to the flat drawing | Both read the same frames from the engine, so they can be compared fairly before anything else changes. No library was needed. |

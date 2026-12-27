@@ -15,7 +15,7 @@ const RETURN = 18; // the pipe that takes redirected cash back up
 const FUNNEL = 78; // where the cash enters, below the borrowers
 const TOP = FUNNEL + 24;
 
-type Row = { id: string; kind: "level" | "gate"; y: number };
+export type Row = { id: string; kind: "level" | "gate" };
 
 // Where each gate sits: right after this level.
 const GATE_AFTER: Record<string, string[]> = {
@@ -25,23 +25,57 @@ const GATE_AFTER: Record<string, string[]> = {
   E: ["E", "Reinvestment"],
 };
 
-function layout(levels: Level[]): { rows: Row[]; height: number } {
-  const rows: Row[] = [];
+type Placed = Row & { y: number };
+
+/** Levels and gates, in the order the cash meets them. */
+export const rowsOf = (levels: Level[]): Row[] =>
+  levels.flatMap((level) => [
+    { id: level.id, kind: "level" as const },
+    ...(GATE_AFTER[level.id] ?? []).map((id) => ({ id, kind: "gate" as const })),
+  ]);
+
+function layout(levels: Level[]): { rows: Placed[]; height: number } {
   let y = TOP;
-  for (const level of levels) {
-    rows.push({ id: level.id, kind: "level", y: y + 28 });
-    y += 58;
-    for (const gate of GATE_AFTER[level.id] ?? []) {
-      rows.push({ id: gate, kind: "gate", y: y + 22 });
-      y += 46;
-    }
-  }
+  const rows = rowsOf(levels).map((row) => {
+    const middle = y + (row.kind === "level" ? 28 : 22);
+    y += row.kind === "level" ? 58 : 46;
+    return { ...row, y: middle };
+  });
   return { rows, height: y + 4 };
+}
+
+/** How far down the cash has come, how much arrives at each row, and what was sent back up. */
+export function trace(rows: Row[], frames: Frame[], index: number) {
+  const frame = frames[index]!;
+  const rowOf = (id: string | null, kind: Row["kind"]) => rows.findIndex((row) => row.id === id && row.kind === kind);
+  const after: (number | undefined)[] = rows.map(() => undefined);
+  const returns = new Map<string, boolean>(); // by gate; true while it is happening
+  let reached = -1;
+  let gate: string | null = null;
+  frames.slice(0, index + 1).forEach((f, i) => {
+    if (f.stage !== frame.stage) return;
+    if (f.kind === "test") gate = f.focus;
+    if (f.diverted && gate) {
+      returns.set(gate, i === index);
+      after[reached] = f.flow;
+    } else if (f.focus) {
+      const isGate = f.kind === "test" || f.focus === "Reinvestment";
+      reached = Math.max(reached, rowOf(f.focus, isGate ? "gate" : "level"));
+      after[reached] = f.flow;
+    }
+  });
+  let flow = 1;
+  const arriving = rows.map((_, i) => {
+    const here = i <= reached ? flow : 0;
+    flow = after[i] ?? flow;
+    return here;
+  });
+  return { reached, arriving, returns };
 }
 
 const width = (flow: number) => (flow > 0.0005 ? Math.max(3, flow * STREAM) : 0);
 
-type Props = {
+export type CascadeProps = {
   levels: Level[];
   frames: Frame[];
   borrowers: Quarter["borrowers"];
@@ -52,7 +86,7 @@ type Props = {
 };
 
 /** A part of the drawing that opens its explanation, by mouse or keyboard. */
-function Part(props: {
+export function Part(props: {
   label: string;
   className: string;
   area: { x: number; y: number; width: number; height: number };
@@ -81,38 +115,14 @@ function Part(props: {
   );
 }
 
-export function Cascade({ levels, frames, borrowers, index, moving, detailed, onSelect }: Props) {
+export function Cascade({ levels, frames, borrowers, index, moving, detailed, onSelect }: CascadeProps) {
   const { rows, height } = layout(levels);
   const frame = frames[index]!;
-  const rowOf = (id: string | null, kind: Row["kind"]) =>
-    rows.findIndex((row) => row.id === id && row.kind === kind);
-
-  // How far down the cash has come, and how much was left after each row.
-  const after: (number | undefined)[] = rows.map(() => undefined);
-  const returns = new Map<string, boolean>();
-  let at = -1;
-  let gate: string | null = null;
-  frames.slice(0, index + 1).forEach((f, i) => {
-    if (f.stage !== frame.stage) return;
-    if (f.kind === "test") gate = f.focus;
-    if (f.diverted && gate) {
-      returns.set(gate, i === index);
-      after[at] = f.flow;
-    } else if (f.focus) {
-      const isGate = f.kind === "test" || f.focus === "Reinvestment";
-      at = Math.max(at, rowOf(f.focus, isGate ? "gate" : "level"));
-      after[at] = f.flow;
-    }
-  });
-
-  let flow = 1;
-  const segments = rows.map((row, i) => {
-    const segment = { from: i === 0 ? TOP - 14 : rows[i - 1]!.y, to: row.y, flow: i <= at ? flow : 0, live: i === at };
-    flow = after[i] ?? flow;
-    return segment;
-  });
+  const { reached, arriving, returns } = trace(rows, frames, index);
+  const yOf = (id: string, kind: Row["kind"]) => rows.find((row) => row.id === id && row.kind === kind)!.y;
+  const segments = rows.map((row, i) => ({ from: i === 0 ? TOP - 14 : rows[i - 1]!.y, to: row.y, flow: arriving[i]!, live: i === reached }));
   const inflow = `${frame.stage === "interest" ? "Interest" : "Loan money"}: ${frames.find((f) => f.stage === frame.stage)!.cash_text} comes in`;
-  const aRow = rows[rowOf("A", "level")]!;
+  const aY = yOf("A", "level");
 
   return (
     <svg className={moving ? "cascade moving" : "cascade"} viewBox={`0 0 ${WIDTH} ${height}`} role="group" aria-label="The cascade, from the first to be paid to the last">
@@ -174,14 +184,14 @@ export function Cascade({ levels, frames, borrowers, index, moving, detailed, on
       )}
 
       {[...returns].map(([id, live]) => {
-        const y = rows[rowOf(id, "gate")]!.y - 20;
-        const d = `M${CHANNEL - PIPE / 2} ${y} H${RETURN} V${aRow.y - 14} H${CHANNEL - PIPE / 2 - 4}`;
+        const y = yOf(id, "gate") - 20;
+        const d = `M${CHANNEL - PIPE / 2} ${y} H${RETURN} V${aY - 14} H${CHANNEL - PIPE / 2 - 4}`;
         return (
           <g key={id}>
             <path d={d} className="return-wall" />
             <path d={d} className="return" />
             {live && <path d={d} className="ripple" fill="none" />}
-            <path d={`M${CHANNEL - PIPE / 2 - 12} ${aRow.y - 22} l12 8 l-12 8 z`} className="arrow" />
+            <path d={`M${CHANNEL - PIPE / 2 - 12} ${aY - 22} l12 8 l-12 8 z`} className="arrow" />
           </g>
         );
       })}
@@ -189,7 +199,7 @@ export function Cascade({ levels, frames, borrowers, index, moving, detailed, on
   );
 }
 
-function Tank({ row, level, frame, onSelect }: { row: Row; level: Level; frame: Frame; onSelect: Props["onSelect"] }) {
+function Tank({ row, level, frame, onSelect }: { row: Placed; level: Level; frame: Frame; onSelect: CascadeProps["onSelect"] }) {
   const state = frame.levels[level.id]!;
   const active = frame.focus === level.id && frame.kind === "payment";
   const top = row.y - TANK.height / 2;
@@ -227,9 +237,9 @@ function Tank({ row, level, frame, onSelect }: { row: Row; level: Level; frame: 
   );
 }
 
-const GATE_WORD = { waiting: "", open: "Open", closed: "Closed", cured: "Reopened" };
+export const GATE_WORD = { waiting: "", open: "Open", closed: "Closed", cured: "Reopened" };
 
-function Gate({ row, gate, active, detailed, onSelect }: { row: Row; gate: GateState; active: boolean; detailed: boolean; onSelect: Props["onSelect"] }) {
+function Gate({ row, gate, active, detailed, onSelect }: { row: Placed; gate: GateState; active: boolean; detailed: boolean; onSelect: CascadeProps["onSelect"] }) {
   const closed = gate.state === "closed";
   const early = row.id === "Reinvestment";
   const half = PIPE / 2;
