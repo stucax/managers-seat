@@ -7,6 +7,7 @@ from engine import coverage
 from engine.coverage import AdjustedPar
 from engine.deal import DealState, Loan
 from engine.metrics import hurdle_balance
+from engine.settlement import first_quarter_interest
 
 # Amounts below this are floating-point noise, not a missed payment.
 NOISE = 1e-6
@@ -64,6 +65,7 @@ class QuarterResult:
     interest_collected: float
     principal_collected: float
     sale_proceeds: float
+    settlement_cost: float  # interest missed while purchases were on their way
     adjusted_par: AdjustedPar
     tests: tuple[CoverageResult, ...]
     payments: tuple[Payment, ...]
@@ -119,11 +121,18 @@ class _Quarter:
         if set(e.recoveries) & performing:
             raise ValueError("Only loans that defaulted in an earlier quarter can recover")
 
-        self.interest = self.principal = 0.0
+        self.interest = self.principal = self.settlement_cost = 0.0
         kept: list[Loan] = []
         for loan in self.state.loans:
             if not loan.defaulted and loan.id not in e.defaults:
-                self.interest += loan.par * (max(e.euribor, 0.0) + loan.margin) * self.year
+                if loan.settlement:
+                    new = first_quarter_interest(
+                        loan.par, loan.purchase_price, e.euribor, loan.margin, e.days, loan.settlement
+                    )
+                    self.interest += new.interest + new.compensation
+                    self.settlement_cost += new.missed
+                else:
+                    self.interest += loan.par * (max(e.euribor, 0.0) + loan.margin) * self.year
             if loan.id in e.prepayments:
                 self.principal += loan.par
             elif loan.id in e.recoveries:
@@ -135,6 +144,7 @@ class _Quarter:
                         price=e.prices.get(loan.id, loan.price),
                         rating=e.ratings.get(loan.id, loan.rating),
                         defaulted=loan.defaulted or loan.id in e.defaults,
+                        settlement=None,
                     )
                 )
         self.loans = tuple(kept)
@@ -392,6 +402,7 @@ class _Quarter:
             interest_collected=self.interest,
             principal_collected=self.principal,
             sale_proceeds=sale,
+            settlement_cost=self.settlement_cost,
             adjusted_par=par,
             tests=tuple(self.tests),
             payments=tuple(self.payments),

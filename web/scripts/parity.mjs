@@ -13,12 +13,29 @@ from engine.info import engine_info
 from engine.examples import hand_case
 from engine.metrics import irr
 from engine.view import app_data
+from engine.credit import SCENARIOS
+from engine.game import Buy, Sell, TradeError, new_game, observe, step
+
+def played(seed, scenario):
+    """A whole game with a sale and a purchase in every quarter that allows them."""
+    game, log = new_game(seed, scenario), []
+    while game.deal.status == "active":
+        view = observe(game)
+        actions = [Sell(view.loans[seed % len(view.loans)].id)] + [Buy(o.id) for o in view.offers[:1]]
+        try:
+            turn = step(game, actions)
+        except TradeError:
+            turn = step(game, actions[:1])
+        game = turn.game
+        log.append([repr(view), repr(turn.trades), turn.result.to_dict()])
+    return log
 `;
 // JSON keeps the full precision of a double, so comparing the text is exact.
 const cases = {
   "200 random seeds": "[engine_info(seed)['sample'] for seed in range(0, 200 * 7919, 7919)]",
   "hand-built case, every payment and test": "[r.to_dict() for r in hand_case()]",
   "the three stories, as the app shows them": "app_data()",
+  "6 whole games, with trades": "[played(seed, s) for s in SCENARIOS for seed in (1, 2)]",
   "hand-built case, equity IRR": "irr(hand_case()[-1].state.equity_flows)",
 };
 const names = Object.keys(cases);

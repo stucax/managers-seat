@@ -7,6 +7,8 @@ Everything here is immutable: a quarter produces a new state.
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from engine.settlement import Settlement
+
 
 @dataclass(frozen=True)
 class Loan:
@@ -17,6 +19,8 @@ class Loan:
     price: float = 1.0
     purchase_price: float = 1.0
     defaulted: bool = False
+    sector: str = ""
+    settlement: Settlement | None = None  # only in the quarter it is bought
 
 
 @dataclass(frozen=True)
