@@ -49,4 +49,6 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | Loans on offer grew from EUR 5m to 7.5m after a full game was played | About three loans are repaid each quarter. With three trades of EUR 5m, any sale left cash idle, so buying three was almost always best. |
 | The first quarter plays at reading speed and the others three times faster | A full game should take about 10 minutes. |
 | The preview shows the losses to expect | Without it, selling a fragile loan looked worse on every line. |
+| Colours were added, each with one meaning: yellow is money, green is good, red is danger | The grey version felt heavy to beginners. Words always repeat the colour, for those who cannot tell colours apart. |
+| News became headlines about each company, instead of "Bad rumours" | A concrete event is easier to understand and remember. The help says how often news is right. |
 | An isometric look will be tested in one scene after the game works | The game changes the screen, so a scene built earlier would have to be redone. |

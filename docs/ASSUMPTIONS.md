@@ -83,10 +83,11 @@ Also:
 - No purchases while an OC test fails at today's prices. IC tests are not checked at this point.
 - Sales are always allowed. Purchases must respect the limits of 2.5% per company, 15% per sector and 7.5% in CCC, or leave an exceeded limit no worse.
 - Loans on offer are EUR 7.5m, larger than the opening EUR 5m, so that three trades a quarter are enough to sell and still reinvest.
-- "Losses to expect in a year" uses only the default odds of each rating over four quarters and a 35% loss. It ignores rumours and rating changes.
+- "Losses to expect in a year" uses only the default odds of each rating over four quarters and a 35% loss. It ignores news and rating changes.
 - "Owners" adds what they have received to what a sale of everything today would leave them, after repaying the lenders.
 - A purchase is reduced to the cash available, with a minimum of EUR 1m.
 - Selling or buying costs 0.4 points for loans near par, 1 point below 95 and 2 points below 80 or after a default.
 - Prices depend on rating, margin, remaining life and market stress. They do not rise above 100.5, because borrowers can repay at par.
-- News mixes the coming quarter with noise: useful, but often wrong.
+- News mixes the coming quarter with noise: useful, but often wrong. In normal times, about 1 in 8 high-risk companies with bad news stops paying in the next quarter, and fewer than 1 in 100 without it.
+- Headlines are invented. They give words to the hint and carry no extra information.
 - A loan bought and lost in the same quarter pays no interest and no compensation.
