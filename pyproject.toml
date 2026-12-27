@@ -1,0 +1,19 @@
+[project]
+name = "managers-seat"
+version = "0.0.1"
+description = "Interactive European CLO simulator: educational, synthetic data only."
+readme = "README.md"
+requires-python = ">=3.12"
+# Pinned to the numpy build bundled with the Pyodide version in web/package.json,
+# so that Python and the browser produce the same numbers.
+dependencies = ["numpy==2.4.6"]
+
+[dependency-groups]
+dev = ["pytest", "hypothesis"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
