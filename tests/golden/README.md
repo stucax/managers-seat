@@ -2,7 +2,7 @@
 
 The author builds this small CLO in Excel, without using the engine. In Phase 1 the engine must reproduce it to the cent.
 
-First settle open questions 1 to 10 in [ASSUMPTIONS.md](../../docs/ASSUMPTIONS.md): the workbook has to follow those rules.
+The workbook follows [SPEC.md](../../SPEC.md) and rules 1 to 10 in [ASSUMPTIONS.md](../../docs/ASSUMPTIONS.md). Keep the case away from open questions 11 to 13: no CCC excess, no unsettled purchases and an equity IRR that stays below 12%.
 
 ## What the workbook must contain
 
