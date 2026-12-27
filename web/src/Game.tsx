@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from "react";
+import { Desk } from "./Desk";
+import { Payout } from "./Payout";
+import type { Game as GameState, GameReply, GameRequest, Scenario, Screen } from "./protocol";
+
+export type Ask = (request: GameRequest) => Promise<GameReply>;
+
+/** The seed only names a game. All the luck comes from the engine. */
+const newSeed = () => Math.floor(Math.random() * 1_000_000);
+
+export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
+  const [scenario, setScenario] = useState(scenarios[0]!.id);
+  const [game, setGame] = useState<GameState | null>(null);
+  const [screen, setScreen] = useState<Screen | null>(null);
+  const [phase, setPhase] = useState<"decide" | "payout" | "end">("decide");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const top = useRef<HTMLDivElement>(null);
+
+  // A new screen starts at the top, also for the keyboard and for screen readers.
+  useEffect(() => {
+    if (!game) return;
+    scrollTo({ top: 0 });
+    top.current?.focus({ preventScroll: true });
+  }, [game, phase]);
+
+  async function load(next: GameState) {
+    setBusy(true);
+    setError("");
+    const reply = await ask({ kind: "screen", ...next });
+    setBusy(false);
+    if (!reply.ok) return setError(reply.error);
+    setGame(next);
+    setScreen(reply.screen!);
+    setPhase(next.history.length ? "payout" : "decide");
+  }
+
+  const start = (seed: number) => load({ seed, scenario, history: [] });
+
+  function leave() {
+    setGame(null);
+    setScreen(null);
+  }
+
+  if (!game || !screen) {
+    return (
+      <main className="start">
+        <h2>Take the manager's seat</h2>
+        <p className="lead">
+          You run a fund of 80 loans for three years. Every quarter, read the news and decide which
+          loans to sell and which to buy. Then watch the cash run down.
+        </p>
+        <p>
+          <strong>Your goal:</strong> earn as much as you can for the owners, without the lenders
+          losing money. A game takes about 10 minutes.
+        </p>
+        <fieldset className="stories">
+          <legend>Choose the economy</legend>
+          {scenarios.map((s) => (
+            <label key={s.id}>
+              <input type="radio" name="scenario" checked={s.id === scenario} onChange={() => setScenario(s.id)} />
+              <span>
+                <strong>{s.name}</strong>
+                {s.plain} {s.rate}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="controls">
+          <button type="button" className="primary" disabled={busy} onClick={() => start(newSeed())}>
+            {busy ? "Preparing…" : "Start"}
+          </button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </main>
+    );
+  }
+
+  return (
+    <div ref={top} tabIndex={-1} className="game" aria-label={`Quarter ${screen.quarter} of ${screen.quarters}`}>
+      {error && <p role="alert">{error}</p>}
+      {phase === "payout" ? (
+        <Payout
+          key={game.history.length}
+          quarter={screen.last!}
+          quarters={screen.quarters}
+          levels={screen.levels}
+          first={game.history.length === 1}
+          next={screen.end ? "See the result" : "Next decision"}
+          onDone={() => setPhase(screen.end ? "end" : "decide")}
+        />
+      ) : phase === "end" ? (
+        <main className="start">
+          <p className="when">
+            {screen.scenario_name} · {game.history.length} quarters played
+          </p>
+          <h2>{screen.end!.title}</h2>
+          <p className="result">
+            <strong>{screen.end!.irr_text}</strong> {screen.end!.irr_plain}
+          </p>
+          {screen.end!.lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          <div className="controls">
+            <button type="button" className="primary" disabled={busy} onClick={() => start(game.seed)}>
+              Try the same game again
+            </button>
+            <button type="button" onClick={leave}>
+              New game
+            </button>
+          </div>
+          <p className="key">The same game brings the same events, so you can see what other decisions would change.</p>
+        </main>
+      ) : (
+        <Desk
+          key={game.history.length}
+          screen={screen}
+          busy={busy}
+          draft={(actions) => ask({ kind: "draft", ...game, actions })}
+          onConfirm={(actions) => load({ ...game, history: [...game.history, actions] })}
+          onLeave={leave}
+        />
+      )}
+    </div>
+  );
+}

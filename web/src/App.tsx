@@ -3,39 +3,76 @@ import { Cascade } from "./Cascade";
 import { Compare } from "./Compare";
 import { ExplainPanel, HelpContext, HelpMark, type Topic } from "./Explain";
 import { GLOSSARY, type TermId } from "./glossary";
-import type { AppData, EngineReply } from "./protocol";
+import { readingTime, useFollowCash, useKeepPartVisible } from "./follow";
+import { Game, type Ask } from "./Game";
+import type { AppData, FromWorker, GameReply } from "./protocol";
 
-function useEngine(): EngineReply | null {
-  const [reply, setReply] = useState<EngineReply | null>(null);
+type Engine = { state: "starting" } | { state: "failed"; error: string } | { state: "ready"; data: AppData; ask: Ask };
+
+function useEngine(): Engine {
+  const [engine, setEngine] = useState<Engine>({ state: "starting" });
   useEffect(() => {
     const worker = new Worker(new URL("./engine.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (event: MessageEvent<EngineReply>) => setReply(event.data);
+    const waiting = new Map<number, (reply: GameReply) => void>();
+    let count = 0;
+    const ask: Ask = (request) =>
+      new Promise((resolve) => {
+        waiting.set(++count, resolve);
+        worker.postMessage({ id: count, request });
+      });
+    worker.onmessage = ({ data: message }: MessageEvent<FromWorker>) => {
+      if (message.type === "ready") setEngine({ state: "ready", data: message.data, ask });
+      else if (message.type === "failed") setEngine({ state: "failed", error: message.error });
+      else {
+        waiting.get(message.id)?.(message.reply);
+        waiting.delete(message.id);
+      }
+    };
     worker.onerror = (event) =>
-      setReply({ ok: false, error: event.message || "The worker failed to load." });
+      setEngine({ state: "failed", error: event.message || "The worker failed to load." });
     return () => worker.terminate();
   }, []);
-  return reply;
+  return engine;
 }
 
+type Mode = "learn" | "play";
+
 export function App() {
-  const reply = useEngine();
+  const engine = useEngine();
+  const [mode, setMode] = useState<Mode>("learn");
+
+  function show(next: Mode) {
+    setMode(next);
+    scrollTo({ top: 0 });
+  }
+
   return (
     <>
-      {reply?.ok ? (
-        <Player data={reply.data} />
+      <header className="masthead">
+        <h1>The Manager's Seat</h1>
+        {engine.state === "ready" && (
+          <nav aria-label="Main" className="modes">
+            <button type="button" aria-pressed={mode === "learn"} onClick={() => show("learn")}>
+              See how it works
+            </button>
+            <button type="button" aria-pressed={mode === "play"} onClick={() => show("play")}>
+              Play the game
+            </button>
+          </nav>
+        )}
+      </header>
+      {engine.state === "starting" ? (
+        <p className="status" role="status">
+          Starting the engine in your browser. The first visit can take a few seconds.
+        </p>
+      ) : engine.state === "failed" ? (
+        <p className="status" role="alert">
+          The engine could not start. Check your connection and reload the page. ({engine.error})
+        </p>
+      ) : mode === "play" ? (
+        <Game scenarios={engine.data.scenarios} ask={engine.ask} />
       ) : (
-        <main className="layout">
-          <Masthead help={false} />
-          {reply === null ? (
-            <p className="status" role="status">
-              Starting the engine in your browser. The first visit can take a few seconds.
-            </p>
-          ) : (
-            <p className="status" role="alert">
-              The engine could not start. Check your connection and reload the page. ({reply.error})
-            </p>
-          )}
-        </main>
+        <Player data={engine.data} onPlay={() => show("play")} />
       )}
       <footer>
         Educational project with synthetic data and fictional names. Not investment advice.
@@ -43,22 +80,6 @@ export function App() {
     </>
   );
 }
-
-function Masthead({ help }: { help: boolean }) {
-  return (
-    <header className="masthead">
-      <h1>The Manager's Seat</h1>
-      <p>
-        A CLO {help && <HelpMark term="clo" />} borrows from investors, lends to companies, and
-        shares out what the companies pay. Follow the money.
-      </p>
-    </header>
-  );
-}
-
-// Long enough to read the sentence.
-const readingTime = (text: string) => 900 + text.length * 30;
-
 const VISITED = "managers-seat-visited";
 
 function firstVisit(): boolean {
@@ -69,7 +90,7 @@ function firstVisit(): boolean {
   }
 }
 
-function Player({ data }: { data: AppData }) {
+function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
   const [storyId, setStoryId] = useState(data.stories[0]!.id);
   const [quarterIndex, setQuarter] = useState(0);
   const [index, setIndex] = useState(0);
@@ -154,29 +175,8 @@ function Player({ data }: { data: AppData }) {
     setTopics(inside ? [...topics, topic] : [topic]);
   }
 
-  // On a phone the drawing is taller than the screen: follow the cash down it.
-  useEffect(() => {
-    const now = document.querySelector(".now")!;
-    if ((!playing && !tour) || getComputedStyle(now).position !== "sticky") return;
-    const part = document.querySelector(".tank.active, .gate.active") ?? document.querySelector(".cascade .part");
-    if (!part) return;
-    const box = part.getBoundingClientRect();
-    const top = now.getBoundingClientRect().height;
-    if (box.top > now.getBoundingClientRect().bottom && box.bottom < innerHeight - 24) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    scrollBy({ top: box.top + box.height / 2 - (top + innerHeight) / 2, behavior: calm ? "auto" : "smooth" });
-  }, [playing, storyId, quarterIndex, index, tourStep]);
-
-  // On a phone the panel is a sheet over the drawing: keep the chosen part above it.
-  useEffect(() => {
-    const panel = document.querySelector(".panel");
-    const part = opener.current;
-    if (!panel || !part?.classList.contains("part") || getComputedStyle(panel).position !== "fixed") return;
-    const top = document.querySelector(".now")!.getBoundingClientRect().height;
-    const middle = (top + panel.getBoundingClientRect().top) / 2;
-    const box = part.getBoundingClientRect();
-    scrollBy({ top: box.top + box.height / 2 - middle });
-  }, [topics]);
+  useFollowCash(playing || tour !== null, [storyId, quarterIndex, index, tourStep]);
+  useKeepPartVisible(opener, [topics]);
 
   function closeTopic() {
     setTopics([]);
@@ -189,7 +189,10 @@ function Player({ data }: { data: AppData }) {
   return (
     <HelpContext value={{ marks, open: openTopic }}>
       <main className={topic ? "layout explaining" : "layout"}>
-        <Masthead help />
+        <p className="intro">
+          A CLO <HelpMark term="clo" /> borrows from investors, lends to companies, and shares out
+          what the companies pay. Follow the money.
+        </p>
 
         {welcome ? (
           <section className="now" aria-label="Welcome">
@@ -240,8 +243,8 @@ function Player({ data }: { data: AppData }) {
                   {playing ? "Pause" : "Play"}
                 </button>
               ) : tour ? (
-                <button type="button" className="primary" onClick={() => go(0)}>
-                  Explore
+                <button type="button" className="primary" onClick={onPlay}>
+                  Play the game
                 </button>
               ) : (
                 <button
@@ -257,7 +260,7 @@ function Player({ data }: { data: AppData }) {
               </button>
               {tour ? (
                 <button type="button" onClick={() => go(quarterIndex)}>
-                  Leave
+                  {ended ? "Explore" : "Leave"}
                 </button>
               ) : (
                 <button type="button" aria-pressed={fast} aria-label="Three times faster" onClick={() => setFast(!fast)}>

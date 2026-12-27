@@ -64,6 +64,68 @@ export type Story = {
 
 export type TourStep = { story: string; quarter: number; frame: number; text: string; seconds: number };
 
-export type AppData = { stories: Story[]; tour: TourStep[] };
+export type Scenario = { id: string; name: string; plain: string; rate: string };
 
-export type EngineReply = { ok: true; data: AppData } | { ok: false; error: string };
+export type AppData = { stories: Story[]; tour: TourStep[]; scenarios: Scenario[] };
+
+// The game. See engine/play.py.
+
+export type Game = { seed: number; scenario: string; history: string[][] }; // decisions, one list per quarter
+
+export type GameRequest =
+  | ({ kind: "screen" } & Game)
+  | ({ kind: "draft"; actions: string[] } & Game);
+
+export type Meter = {
+  id: string;
+  label: string;
+  text: string;
+  state: "good" | "warn" | "bad";
+  word: string;
+  plain: string;
+};
+
+export type LoanRow = {
+  id: string;
+  name: string;
+  sector: string;
+  rating: string;
+  risk: number; // 0 stopped paying, 1 low to 5 very high
+  risk_text: string;
+  size: string;
+  pays: string;
+  price: string;
+  flag: "" | "stopped" | "bad" | "worse" | "good" | "better";
+  flag_text: string;
+  attention: boolean;
+  gain: string;
+  danger: string;
+  arrival?: string; // only for loans on offer
+};
+
+export type Draft = {
+  effects: { id: string; label: string; before: string; after: string; verdict: "" | "same" | "better" | "worse" }[];
+  trades: { id: string; text: string }[];
+  warning: string;
+};
+
+export type Screen = {
+  scenario_name: string;
+  quarter: number;
+  quarters: number;
+  can_buy: boolean;
+  meters: Meter[];
+  news: { tone: "good" | "bad"; text: string }[];
+  loans: LoanRow[];
+  offers: LoanRow[];
+  levels: Level[];
+  last: Quarter | null;
+  end: { title: string; irr_text: string; irr_plain: string; lines: string[] } | null;
+};
+
+export type GameReply = { ok: true; screen?: Screen; draft?: Draft } | { ok: false; error: string };
+
+export type FromWorker =
+  | { type: "ready"; data: AppData }
+  | { type: "failed"; error: string }
+  | { type: "answer"; id: number; reply: GameReply };

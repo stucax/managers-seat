@@ -38,12 +38,21 @@ h1 {
 }
 
 .masthead {
-  display: grid;
-  gap: 0.35rem;
-  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1.25rem;
 }
 
-.masthead p {
+.modes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.intro {
+  grid-area: head;
   max-width: 60ch;
 }
 
@@ -591,6 +600,374 @@ select {
 .part:focus-visible .hit {
   stroke: var(--ink);
   stroke-width: 2.5;
+}
+
+/* The game */
+.game:focus {
+  outline: none;
+}
+
+.start {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.start h2 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.lead {
+  font-size: 1.2rem;
+}
+
+.result strong {
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+
+.desk {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 19rem);
+  grid-template-areas:
+    "head head head"
+    "meters meters meters"
+    "news news plan"
+    "loans offers plan";
+  grid-template-rows: auto auto auto 1fr;
+}
+
+.desk-head {
+  grid-area: head;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.desk h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.desk h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.desk-head button {
+  margin-left: auto;
+}
+
+.desk .key {
+  margin: 0 0 0.6rem;
+}
+
+.meters {
+  grid-area: meters;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.meter {
+  background: var(--sheet);
+  border: 1px solid var(--faint);
+  border-top: 3px solid var(--line);
+  padding: 0.5rem 0.75rem;
+}
+
+/* State is said in words; the hatching repeats it, as on a closed gate. */
+.meter.warn,
+.meter.bad {
+  border-top-color: var(--ink);
+}
+
+.meter.bad summary {
+  background: repeating-linear-gradient(135deg, var(--sheet) 0 9px, var(--faint) 9px 11px);
+}
+
+.meter summary {
+  display: grid;
+  list-style: none;
+}
+
+.meter strong {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter p {
+  padding-top: 0.4rem;
+  font-size: 0.95rem;
+}
+
+.word {
+  min-height: 1.4em;
+  font-size: 0.95rem;
+  color: #3d5561;
+}
+
+.news {
+  grid-area: news;
+}
+
+.news ul,
+.chosen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news li {
+  padding: 0.15rem 0 0.15rem 1.5rem;
+  position: relative;
+}
+
+.news li::before {
+  position: absolute;
+  left: 0;
+}
+
+.news li.bad::before {
+  content: "▼";
+}
+
+.news li.good::before {
+  content: "△";
+}
+
+.loans {
+  grid-area: loans;
+}
+
+.offers {
+  grid-area: offers;
+}
+
+.loan {
+  border-top: 1px solid var(--faint);
+}
+
+.loan.chosen {
+  background: var(--sheet);
+  box-shadow: inset 4px 0 var(--ink);
+  padding-left: 0.75rem;
+}
+
+.loan summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 0.75rem;
+  padding: 0.55rem 0;
+  list-style: none;
+}
+
+.meter summary::-webkit-details-marker,
+.loan summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A sign that the row opens. */
+.meter summary,
+.loan summary {
+  position: relative;
+}
+
+.meter summary::after,
+.loan summary::after {
+  content: "+";
+  position: absolute;
+  right: 0.1rem;
+  bottom: 0.45rem;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.meter[open] summary::after,
+.loan[open] summary::after {
+  content: "−";
+}
+
+.loan summary:hover strong,
+.meter summary:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.who span,
+.risk,
+.price {
+  font-size: 0.95rem;
+}
+
+.who strong {
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+
+.price {
+  grid-column: 1 / -1;
+  font-variant-numeric: tabular-nums;
+}
+
+.risk {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.flag {
+  align-self: start;
+  padding: 0 0.45rem;
+  border: 1px solid var(--ink);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.flag.stopped,
+.flag.bad,
+.flag.worse {
+  background: var(--ink);
+  color: #fff;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+
+.dots .on {
+  background: var(--ink);
+}
+
+.loan > button {
+  margin-bottom: 0.9rem;
+}
+
+.plan {
+  grid-area: plan;
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+}
+
+.plan h3 {
+  margin: 0;
+}
+
+.plan h3:focus {
+  outline: none;
+}
+
+.bar {
+  display: none;
+}
+
+.plan [role="alert"] {
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--ink);
+}
+
+.chosen li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+}
+
+.chosen li strong {
+  display: block;
+}
+
+.chosen li button {
+  min-height: 2.25rem;
+  padding: 0 0.6rem;
+}
+
+.effects {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.effects dt {
+  font-weight: 400;
+}
+
+.effects .word {
+  margin-left: 0.3rem;
+}
+
+@media (max-width: 1080px) {
+  /* Keep what has the focus above the bar. */
+  :root:has(.bar) {
+    scroll-padding-bottom: 6.5rem;
+  }
+
+  .desk {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "head head" "meters meters" "news plan" "loans offers";
+    grid-template-rows: none;
+  }
+
+  .plan {
+    position: static;
+  }
+
+  .bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-inline: -1rem;
+    padding: 0.6rem 1rem;
+    background: var(--sheet);
+    border-top: 2px solid var(--ink);
+  }
+
+  .bar .primary {
+    flex: none;
+    min-width: 6rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "meters" "news" "loans" "offers" "plan";
+  }
+
+  .desk-head {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .meters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @keyframes run {
