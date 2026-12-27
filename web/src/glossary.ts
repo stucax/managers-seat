@@ -153,6 +153,18 @@ export const GLOSSARY = {
     why: "Selling at every bad headline is expensive. Ignoring them all is dangerous. Look at the risk as well.",
     example: "Bad news about a company with 1 dot is rarely serious. With 5 dots, it deserves attention.",
   },
+  rules: {
+    name: "Rules for what you buy",
+    what: "Four limits on your loans as a whole: how risky they are, how much they pay, how long they last and how spread out they are.",
+    why: "The investors lent money for a certain kind of portfolio. The rules stop the manager from quietly turning it into another one.",
+    example: "Your average risk is already above the limit. You may still buy, but only a loan that brings the average down.",
+  },
+  life: {
+    name: "Life",
+    what: "The years left until the company must repay the loan. Many repay earlier.",
+    why: "A long loan pays interest for longer, but it is also exposed to trouble for longer, and its price moves more.",
+    example: "Two loans of the same size, with 3 and 5 years left, have an average life of 4 years.",
+  },
   losses: {
     name: "Losses to expect",
     what: "What loans like yours lose in an average year, judging only by their risk.",

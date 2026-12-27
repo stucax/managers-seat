@@ -222,6 +222,10 @@ class World:
                 self.issuers[issuer.id] = issuer
                 self.paths[issuer.id] = self._path(issuer, quarter - 1)
 
+    def life(self, loan: str, quarter: int) -> float:
+        """Years left on a loan after this many quarters."""
+        return max(0.25, self.issuers[loan].life - (quarter - self.paths[loan].start) / 4)
+
     def _path(self, issuer: Issuer, start: int) -> Path:
         rng = random.Random(f"{self.seed}/{issuer.id}")
         # Always the same number of draws, in the same order.

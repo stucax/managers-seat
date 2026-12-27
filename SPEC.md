@@ -71,6 +71,7 @@ Números ilustrativos em milhões de euros. O dia zero fecha: 400 de financiamen
 - **Comissão de incentivo:** 20% do residual depois de a equity atingir 12% de IRR.
 - **Carteira:** 80 loans, spread médio de 3,75%, floor de Euribor a 0%, cerca de 12 setores, maturidades de 3 a 7 anos.
 - **Limites:** 2,5% por emitente, 15% por setor, 7,5% em CCC. Se um limite já está violado, uma troca só é permitida se o mantiver ou melhorar.
+- **Qualidade da carteira:** rating médio até 200 (escala própria), margem média de pelo menos 3,60%, vida média até 5,50 anos (menos 0,25 por trimestre) e pelo menos 60 empresas efetivas. Uma compra não pode quebrar um destes limites nem piorar um já quebrado.
 - **Contagem de dias:** Act/360. Pagamentos trimestrais.
 - **Simplificações:** uma só moeda, sem Classe F, sem refinanciamento e com loans a pagar juros trimestralmente.
 

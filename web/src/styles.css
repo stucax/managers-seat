@@ -749,9 +749,10 @@ select {
   grid-template-areas:
     "head head head"
     "meters meters meters"
+    "tests tests tests"
     "top top plan"
     "loans offers plan";
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr;
 }
 
 .desk-head {
@@ -805,6 +806,97 @@ select {
   min-height: 1.4em;
   font-size: 0.95rem;
   color: #3d5561;
+}
+
+.view {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.5rem 0 0.5rem;
+}
+
+/* The tests and limits */
+.compliance {
+  grid-area: tests;
+}
+
+.tests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.tests table {
+  padding: 0;
+  background: var(--sheet);
+}
+
+.tests th,
+.tests td {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.tests th:first-child {
+  width: 40%;
+  text-align: left;
+  white-space: normal;
+}
+
+.tests thead th {
+  font-weight: 600;
+  background: var(--accent-soft);
+}
+
+.link {
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+}
+
+.result-of {
+  padding: 0 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  white-space: nowrap;
+  background: var(--go-soft);
+  color: #135c38;
+}
+
+.result-of.warn {
+  background: var(--warn-soft);
+  color: #7a4a00;
+}
+
+.result-of.bad {
+  background: var(--stop);
+  color: #fff;
+}
+
+.rules summary {
+  font-weight: 600;
+}
+
+.rules summary .result-of {
+  margin-left: 0.6rem;
+}
+
+.rules dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0 1.5rem;
+  margin: 0;
 }
 
 .top {
@@ -1468,7 +1560,7 @@ select {
 
   .desk {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "head head" "meters meters" "top top" "loans offers" "plan plan";
+    grid-template-areas: "head head" "meters meters" "tests tests" "top top" "loans offers" "plan plan";
     grid-template-rows: none;
   }
 
@@ -1500,7 +1592,7 @@ select {
 @media (max-width: 700px) {
   .desk {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "head" "meters" "top" "loans" "offers" "plan";
+    grid-template-areas: "head" "meters" "tests" "top" "loans" "offers" "plan";
   }
 
   .desk-head {
@@ -1510,6 +1602,21 @@ select {
 
   .meters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tests th,
+  .tests td {
+    padding: 0.3rem 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .tests th:first-child {
+    width: auto;
+  }
+
+  /* No room for five columns: the limit is one tap away. */
+  .trading .limit {
+    display: none;
   }
 }
 

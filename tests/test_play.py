@@ -8,7 +8,8 @@ import pytest
 from engine import headlines
 from engine.credit import SCENARIOS, opening_book, world
 from engine.deal import Loan
-from engine.play import expected_losses, handle
+from engine.game import new_game
+from engine.play import _meters, expected_losses, handle
 from tests.test_explain import JARGON, number
 
 GAMES = [(seed, scenario) for scenario in SCENARIOS for seed in (1, 2, 3)]
@@ -72,10 +73,10 @@ def test_the_formulas_shown_are_right(game):
 
 
 def sentences(value):
-    """Every piece of text meant for the main screen."""
+    """Every piece of text meant for the simple view. The compliance table and "pro" are for professionals."""
     if isinstance(value, dict):
         for key, inner in value.items():
-            if key not in ("detail", "table", "rating", "period"):
+            if key not in ("detail", "table", "rating", "period", "compliance", "pro"):
                 yield from sentences(inner)
     elif isinstance(value, list):
         for inner in value:
@@ -151,6 +152,18 @@ def test_headlines_do_not_depend_on_what_happens_next():
     """They use only the seed, the company, the quarter and the hint already shown."""
     assert headlines.headline(1, "L01", "Food", 3, "bad") == headlines.headline(1, "L01", "Food", 3, "bad")
     assert headlines.headline(1, "L01", "Food", 3, "") == ""
+
+
+def test_a_check_repaired_to_its_minimum_is_open():
+    """A repair stops exactly at the minimum, and that passes."""
+    game = new_game(1, "base")
+    owed = 362_000_000 * 1.06
+    par = owed / 80
+    deal = replace(game.deal, loans=tuple(replace(x, par=par, rating="B") for x in game.deal.loans))
+    room = next(m for m in _meters(replace(game, deal=deal)) if m["id"] == "room")
+    assert room["word"] == "Tight" and room["state"] == "warn"
+    less = replace(deal, loans=deal.loans[1:])
+    assert next(m for m in _meters(replace(game, deal=less)) if m["id"] == "room")["word"] == "Gate closed"
 
 
 def test_nonsense_is_refused():

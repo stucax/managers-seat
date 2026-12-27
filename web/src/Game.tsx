@@ -3,6 +3,7 @@ import { Desk } from "./Desk";
 import { fromHash, remember } from "./link";
 import { Payout } from "./Payout";
 import { Report } from "./Report";
+import { useStored } from "./stored";
 import type { Game as GameState, GameReply, GameRequest, Scenario, Screen } from "./protocol";
 
 export type Ask = (request: GameRequest) => Promise<GameReply>;
@@ -20,6 +21,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [opened, setOpened] = useState(false);
+  const [pro, changeView] = useStored("managers-seat-pro");
   const top = useRef<HTMLDivElement>(null);
 
   // A new screen starts at the top, also for the keyboard and for screen readers.
@@ -97,6 +99,11 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
 
   return (
     <div ref={top} tabIndex={-1} className="game" aria-label={`Quarter ${screen.quarter} of ${screen.quarters}`}>
+      <div className="view">
+        <button type="button" className="link" onClick={changeView}>
+          {pro ? "Switch to the simple view" : "Switch to the professional view"}
+        </button>
+      </div>
       {error && <p role="alert">{error}</p>}
       {phase === "payout" ? (
         <Payout
@@ -104,6 +111,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
           quarter={screen.last!}
           quarters={screen.quarters}
           levels={screen.levels}
+          pro={pro}
           first={game.history.length === 1}
           next={screen.end ? "See the result" : "Next decision"}
           onDone={() => setPhase(screen.end ? "end" : "decide")}
@@ -112,6 +120,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
         <Report
           screen={screen}
           opened={opened}
+          pro={pro}
           busy={busy}
           ask={() => ask({ kind: "report", ...game })}
           onAgain={() => start(game.seed, game.scenario)}
@@ -122,6 +131,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
           key={game.history.length}
           screen={screen}
           busy={busy}
+          pro={pro}
           draft={(actions) => ask({ kind: "draft", ...game, actions })}
           onConfirm={(actions) => load({ ...game, history: [...game.history, actions] })}
           onLeave={leave}

@@ -5,13 +5,14 @@ type Props = {
   screen: Screen;
   opened: boolean; // it came from a link
   busy: boolean;
+  pro: boolean;
   ask: () => Promise<GameReply>;
   onAgain: () => void;
   onNew: () => void;
 };
 
 /** The end of the game: the result, the comparison and the decisions that mattered most. */
-export function Report({ screen, opened, busy, ask, onAgain, onNew }: Props) {
+export function Report({ screen, opened, busy, pro, ask, onAgain, onNew }: Props) {
   const [report, setReport] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
@@ -68,9 +69,9 @@ export function Report({ screen, opened, busy, ask, onAgain, onNew }: Props) {
               <thead>
                 <tr>
                   <td>Same events for all</td>
-                  <th scope="col">Owners, a year</th>
-                  <th scope="col">Owners received</th>
-                  <th scope="col">Lenders</th>
+                  <th scope="col">{pro ? "Equity IRR" : "Owners, a year"}</th>
+                  <th scope="col">{pro ? "Equity distributions" : "Owners received"}</th>
+                  <th scope="col">{pro ? "Notes" : "Lenders"}</th>
                 </tr>
               </thead>
               <tbody>

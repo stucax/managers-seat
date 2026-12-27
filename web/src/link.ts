@@ -1,8 +1,9 @@
 import type { Game } from "./protocol";
 
 // A game fits in the address: version, seed, economy and decisions.
-// Example: #game=1~42~base~3~sL07.bQ1-3__sL12  (quarters are separated by "_", trades by ".")
-const VERSION = "1";
+// Example: #game=2~42~base~3~sL07.bQ1-3__sL12  (quarters are separated by "_", trades by ".")
+// Change it when new rules would make an old game play out differently.
+const VERSION = "2";
 const PREFIX = "#game=";
 const CODE: Record<string, string> = { "sell:": "s", "buy:": "b" };
 

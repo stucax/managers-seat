@@ -76,6 +76,12 @@ Chosen by Claude. All figures are illustrative.
     - Based on public law-firm descriptions of European (LMA) terms. It leaves out fees, the choice between trading with or without accrued interest, and negative rates.
     - Funds and pending KYC checks take longer. How much longer is an illustrative opinion, not data.
     - Sales settle at once, which favours the seller.
+19. **Portfolio quality tests.** Four limits on the loans still paying, weighted by size:
+    - Average rating score (WARF): at most 200. The score of a rating is its odds of a default within a year, in 10,000, from this game's own migration table: BB 12, B+ 32, B 88, B- 238, CCC 1,682. It is not any agency's scale.
+    - Average margin (WAS): at least 3.60%.
+    - Average years left (WAL): at most 5.50 at closing, falling by 0.25 each quarter. Real deals also let this limit fall as they age. Early repayments are not forecast.
+    - Effective number of companies: at least 60. It is 1 divided by the sum of the squared shares, a simple public measure of concentration, in place of an agency's diversity score.
+20. **Maintain or improve.** A purchase may not break a quality limit, or make a broken one worse. All the trades of a quarter are compared with the portfolio before them. Sales alone are always allowed. Real documents have more cases, such as trading between several sets of limits (a collateral quality matrix), which are left out.
 
 Also:
 
@@ -88,6 +94,7 @@ Also:
 - A purchase is reduced to the cash available, with a minimum of EUR 1m.
 - Selling or buying costs 0.4 points for loans near par, 1 point below 95 and 2 points below 80 or after a default.
 - Prices depend on rating, margin, remaining life and market stress. They do not rise above 100.5, because borrowers can repay at par.
+- The professional view shows every test as of today, before the coming quarter. Its interest coverage assumes that every loan held pays for the whole quarter, because the player does not know when a purchase will arrive.
 - News mixes the coming quarter with noise: useful, but often wrong. In normal times, about 1 in 8 high-risk companies with bad news stops paying in the next quarter, and fewer than 1 in 100 without it.
 - Headlines are invented. They give words to the hint and carry no extra information.
 - A loan bought and lost in the same quarter pays no interest and no compensation.

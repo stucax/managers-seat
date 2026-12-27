@@ -6,12 +6,14 @@ so the same link always shows the same game.
 
 from functools import lru_cache
 
-from engine import coverage, credit, headlines
+from engine import compliance, coverage, credit, headlines
 from engine.credit import RATINGS, SCENARIOS, opening_book, world
 from engine.deal import DealState, standard_params
 from engine.game import Buy, Game, Sell, TradeError, events_of, new_game, observe, preview, step
 from engine.metrics import irr
+from engine.quality import SCORE
 from engine.report import report
+from engine.settlement import TARGET, trade_type
 from engine.stories import DAYS, EURIBOR, QUARTERS
 from engine.view import LEVELS, eur, per_100, quarter_view
 
@@ -104,6 +106,12 @@ def _tests(deal: DealState) -> tuple[float, float, float]:
     return min(rows) if rows else (n, 0.0, 0.0)
 
 
+def _closed(deal: DealState) -> bool:
+    """A check exactly at its minimum passes: that is where a repair leaves it."""
+    _, ratio, minimum = _tests(deal)
+    return ratio < minimum - coverage.TOLERANCE
+
+
 def expected_losses(loans) -> float:
     """What the ratings alone say about the next year. News is not included."""
     return sum(
@@ -132,12 +140,12 @@ def _meters(game: Game) -> list[dict]:
     f = _figures(game, deal)
     _, ratio, minimum = _tests(deal)
     received = sum(amount for _, amount in deal.equity_flows[1:])
-    room = f["room"]
+    room, closed = f["room"], _closed(deal)
     return [
         {
             "id": "room", "label": "Safety margin", "text": eur(max(0.0, room)),
-            "state": "bad" if room <= 0 else "warn" if room < 6_000_000 else "good",
-            "word": "Gate closed" if room <= 0 else "Tight" if room < 6_000_000 else "Comfortable",
+            "state": "bad" if closed else "warn" if room < 6_000_000 else "good",
+            "word": "Gate closed" if closed else "Tight" if room < 6_000_000 else "Comfortable",
             "plain": f"What the loans can lose in value before a gate closes. The tightest check has "
                      f"{per_100(ratio)} of loans for every €100 owed, and needs {per_100(minimum)}.",
         },
@@ -184,6 +192,14 @@ def _interest(par: float, margin: float) -> float:
     return par * (EURIBOR + margin) * DAYS / 360
 
 
+def _pro(x, price: float) -> dict:
+    """The same loan in the words of the market."""
+    return {
+        "margin": f"E+{x.margin * 10_000:.0f}", "price": f"{price * 100:.2f}", "life": f"{x.life:.1f}y",
+        "score": "" if x.rating not in SCORE else f"{SCORE[x.rating]:,}",
+    }
+
+
 def _row(x, price: float, risk: int, before: int | None, gain: str, danger: str) -> dict:
     kind, text = _flag(x.news, risk, before)
     return {
@@ -191,7 +207,7 @@ def _row(x, price: float, risk: int, before: int | None, gain: str, danger: str)
         "risk": risk, "risk_text": RISK_WORD[risk], "size": eur(x.par),
         "pays": f"{EURIBOR + x.margin:.2%}" if risk else "Nothing", "price": per_100(price),
         "flag": kind, "flag_text": text, "attention": kind in ("stopped", "bad", "worse") or risk == 5,
-        "gain": gain, "danger": danger,
+        "gain": gain, "danger": danger, "pro": _pro(x, price),
     }
 
 
@@ -205,7 +221,9 @@ def _loan_row(x) -> dict:
         gain = f"You get {cash} now. If the company fails later, it is no longer your problem."
         danger = f"You give up {eur(_interest(x.par, x.margin))} of interest a quarter"
         danger += f" and accept a loss of {eur(x.par * (1 - x.bid))}." if x.bid < 0.999 else "."
-    return _row(x, x.bid, risk, None if x.defaulted else RISK.get(x.before), gain, danger)
+    row = _row(x, x.bid, risk, None if x.defaulted else RISK.get(x.before), gain, danger)
+    moved = f"from {x.before}" if x.before != x.rating and not x.defaulted else ""
+    return row | {"pro": row["pro"] | {"moved": moved}}
 
 
 def _offer_row(x) -> dict:
@@ -223,7 +241,12 @@ def _offer_row(x) -> dict:
     if slow:
         why = "The paperwork is not finished" if not x.kyc_done else "The seller is usually slow"
         danger += f" {why}, so the loan may arrive late and earn nothing until then."
-    return _row(x, x.ask, risk, None, gain, danger) | {"arrival": "May arrive late" if slow else "Arrives in about 2 weeks"}
+    row = _row(x, x.ask, risk, None, gain, danger)
+    kind = trade_type(x.ask)
+    settles = f"T+{TARGET[kind]} target ({kind}), {x.seller} seller, KYC {'done' if x.kyc_done else 'pending'}"
+    return row | {
+        "arrival": "May arrive late" if slow else "Arrives in about 2 weeks", "pro": row["pro"] | {"settles": settles},
+    }
 
 
 # ---------------------------------------------------------------- the end
@@ -271,7 +294,8 @@ def _screen(seed: int, scenario: str, history: History) -> dict:
     return {
         "seed": seed, "scenario": scenario, "scenario_name": SCENARIOS[scenario].name,
         "quarter": min(view.quarter, QUARTERS), "quarters": QUARTERS, "can_buy": view.reinvesting,
-        "meters": _meters(game), "news": last["news"] if last else [],
+        "meters": _meters(game), "compliance": [] if end else compliance.table(game.deal, world(seed, scenario)),
+        "rules": [] if end else compliance.simple(game.deal, world(seed, scenario)), "news": last["news"] if last else [],
         "news_guide": headlines.GUIDE,
         "loans": loans, "offers": [] if end else [told(_offer_row(x), x) for x in view.offers],
         "levels": [{"id": key, "name": name, "plain": plain, "role": role} for key, name, plain, role in LEVELS],
@@ -298,8 +322,11 @@ def _draft(seed: int, scenario: str, history: History, actions: list[str]) -> di
         {"id": t.loan, "text": f"{'Sell' if t.kind == 'sell' else 'Buy'} {eur(t.par)} at {per_100(t.price)}"}
         for t in after.trades
     ]
-    closes = old["room"] > 0 >= new["room"]
-    return {"effects": effects, "trades": trades, "warning": "These trades would close a gate." if closes else ""}
+    closes = _closed(after.deal) and not _closed(game.deal)
+    return {
+        "effects": effects, "trades": trades, "compliance": compliance.compared(game.deal, after.deal, world(seed, scenario)),
+        "warning": "These trades would close a gate." if closes else "",
+    }
 
 
 def _report(seed: int, scenario: str, history: History) -> dict:

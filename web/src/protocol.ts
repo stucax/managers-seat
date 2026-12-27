@@ -103,11 +103,18 @@ export type LoanRow = {
   news: "good" | "bad" | "";
   headline: string;
   arrival?: string; // only for loans on offer
+  pro: { margin: string; price: string; life: string; score: string; moved?: string; settles?: string };
 };
+
+type TestState = { id: string; value: string; cushion: string; state: "good" | "warn" | "bad" };
+export type ComplianceRow = TestState & { group: string; name: string; limit: string; detail: Detail };
+export type ComplianceAfter = TestState & { verdict: "same" | "better" | "worse" };
+export type SimpleRule = TestState & { name: string; limit: string; plain: string };
 
 export type Draft = {
   effects: { id: string; label: string; before: string; after: string; verdict: "" | "same" | "better" | "worse" }[];
   trades: { id: string; text: string }[];
+  compliance: ComplianceAfter[];
   warning: string;
 };
 
@@ -117,6 +124,8 @@ export type Screen = {
   quarters: number;
   can_buy: boolean;
   meters: Meter[];
+  compliance: ComplianceRow[]; // professional view
+  rules: SimpleRule[]; // the quality tests, in everyday words
   news: { tone: "good" | "bad"; text: string }[];
   news_guide: string;
   loans: LoanRow[];

@@ -6,7 +6,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from engine import coverage
+from engine import coverage, quality
+from engine.compliance import ISSUER_LIMIT, SECTOR_LIMIT
 from engine.credit import REINVESTMENT_QUARTERS, Issuer, World, opening_book, world
 from engine.deal import DealState, Loan, new_deal, standard_params
 from engine.settlement import settlement_for
@@ -14,7 +15,7 @@ from engine.stories import DAYS, EURIBOR, QUARTERS, RECOVERY_LAG
 from engine.waterfall import QuarterEvents, QuarterResult, run_quarter
 
 MAX_ACTIONS = 3
-ISSUER_LIMIT, SECTOR_LIMIT, CCC_LIMIT = 0.025, 0.15, 0.075
+CCC_LIMIT = 0.075
 SMALLEST_PURCHASE = 1_000_000
 
 
@@ -72,6 +73,7 @@ class Line:
     defaulted: bool
     bid: float  # price if sold now
     news: str
+    life: float  # years left
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,7 @@ class Offer:
     news: str
     seller: str
     kyc_done: bool
+    life: float
 
 
 @dataclass(frozen=True)
@@ -133,11 +136,11 @@ def observe(game: Game) -> View:
             Line(
                 loan.id, issuer.name, issuer.sector, loan.par, loan.margin, loan.rating,
                 path.ratings[max(t - 1, 0)], loan.defaulted, _bid(loan.price, loan.defaulted),
-                "" if loan.defaulted else path.news[t],
+                "" if loan.defaulted else path.news[t], w.life(loan.id, t),
             )
         )
     offers = tuple(
-        Offer(i.id, i.name, i.sector, i.par, i.margin, i.rating, ask, w.paths[i.id].news[t], i.counterparty, i.kyc_done)
+        Offer(i.id, i.name, i.sector, i.par, i.margin, i.rating, ask, w.paths[i.id].news[t], i.counterparty, i.kyc_done, i.life)
         for i, ask in _offered(w, t + 1)
     )
     return View(t + 1, t < REINVESTMENT_QUARTERS, game.deal.principal_cash, tuple(lines), offers)
@@ -221,10 +224,14 @@ def _trade(game: Game, actions: Sequence[Action]) -> tuple[DealState, tuple[Trad
         trades.append(Trade("buy", issuer.id, par, price, -par * price))
         cash = max(0.0, cash - par * price)
 
-    after = tuple(loans.values())
+    after = replace(deal, loans=tuple(loans.values()), principal_cash=cash)
     if buys:
-        check_limits(deal.loans, after, deal.principal_cash, cash)
-    return replace(deal, loans=after, principal_cash=cash), tuple(trades)
+        check_limits(deal.loans, after.loans, deal.principal_cash, cash)
+        try:
+            quality.check(quality.of_deal(deal, w), quality.of_deal(after, w), deal.quarter)
+        except quality.QualityError as error:
+            raise TradeError(str(error)) from None
+    return after, tuple(trades)
 
 
 @dataclass(frozen=True)

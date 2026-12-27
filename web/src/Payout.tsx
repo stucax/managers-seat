@@ -8,13 +8,14 @@ type Props = {
   quarter: Quarter;
   quarters: number;
   levels: Level[];
+  pro: boolean; // ratios and test names, as professionals use them
   first: boolean; // the first quarter plays slowly enough to read
   next: string;
   onDone: () => void;
 };
 
 /** The quarter that was just decided, running down the cascade. */
-export function Payout({ quarter, quarters, levels, first, next, onDone }: Props) {
+export function Payout({ quarter, quarters, levels, pro, first, next, onDone }: Props) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -94,7 +95,7 @@ export function Payout({ quarter, quarters, levels, first, next, onDone }: Props
               frame={frame}
               quarter={quarter}
               levels={levels}
-              detailed={false}
+              detailed={pro}
             />
           ) : (
             <p className="key">Select anything in the drawing to see what it is and how it was worked out.</p>
@@ -106,7 +107,7 @@ export function Payout({ quarter, quarters, levels, first, next, onDone }: Props
           borrowers={quarter.borrowers}
           index={index}
           moving={playing}
-          detailed={false}
+          detailed={pro}
           onSelect={open}
         />
         <section className="after" aria-label="This quarter">

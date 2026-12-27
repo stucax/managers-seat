@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
+import { ComplianceTable, SimpleRules, TestPanel } from "./Compliance";
 import { HelpContext, HelpMark, TermPanel } from "./Explain";
 import type { TermId } from "./glossary";
-import type { Draft, GameReply, LoanRow, Screen } from "./protocol";
+import type { ComplianceRow, Draft, GameReply, LoanRow, Screen } from "./protocol";
 
 const MAX_TRADES = 3;
 
@@ -15,22 +16,35 @@ const EFFECT_TERM: Record<string, TermId> = {
   cash: "cash",
 };
 
+// The market names of the figures at the top.
+const PRO_LABEL: Record<string, string> = {
+  room: "Tightest OC cushion",
+  owners: "Equity: paid + value today",
+  weak: "CCC loans",
+  cash: "Principal cash",
+};
+
+// The tests repeated beside the decision. The table has them all.
+const KEY_TESTS = ["oc:E", "ccc", "score", "margin", "life", "companies"];
+
 type Props = {
   screen: Screen;
   busy: boolean;
+  pro: boolean;
   draft: (actions: string[]) => Promise<GameReply>;
   onConfirm: (actions: string[]) => void;
   onLeave: () => void;
 };
 
 /** The manager's desk: read the news, choose, see the effect, confirm. */
-export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
+export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
   const [actions, setActions] = useState<string[]>([]);
   const [effect, setEffect] = useState<Draft | null>(null);
   const [problem, setProblem] = useState("");
   const [asking, setAsking] = useState(false);
   const [all, setAll] = useState(false);
   const [term, setTerm] = useState<TermId | null>(null);
+  const [test, setTest] = useState<ComplianceRow | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const plan = useRef<HTMLHeadingElement>(null);
   const locked = asking || busy;
@@ -79,6 +93,7 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
 
   function closeTerm() {
     setTerm(null);
+    setTest(null);
     opener.current?.focus();
   }
 
@@ -105,6 +120,7 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
         loan={loan}
         chosen={chosen}
         verb={kind === "sell" ? "Sell" : "Buy"}
+        pro={pro}
         disabled={!chosen && actions.length >= MAX_TRADES}
         onToggle={() => toggle(action)}
       />
@@ -115,6 +131,7 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
     marks: true,
     open: (topic: { kind: string; id?: string }) => {
       opener.current = document.activeElement as HTMLElement;
+      setTest(null);
       if (topic.kind === "term") setTerm(topic.id as TermId);
     },
   };
@@ -122,6 +139,7 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
   return (
     <HelpContext value={help}>
       <main className="desk">
+        {test && <TestPanel row={test} onClose={closeTerm} />}
         {term && <TermPanel term={term} today={today(term)} onClose={closeTerm} />}
 
         <header className="desk-head">
@@ -138,13 +156,27 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
           {screen.meters.map((m) => (
             <div key={m.id} className={`meter ${m.state} for-${m.id}`}>
               <span>
-                {m.label} <HelpMark term={METER_TERM[m.id]!} />
+                {pro ? PRO_LABEL[m.id] : m.label} <HelpMark term={METER_TERM[m.id]!} />
               </span>
               <strong>{m.text}</strong>
               <span className="word">{m.word}</span>
             </div>
           ))}
         </section>
+
+        {pro ? (
+          <ComplianceTable
+            rows={screen.compliance}
+            after={effect?.compliance ?? null}
+            onOpen={(row) => {
+              opener.current = document.activeElement as HTMLElement;
+              setTerm(null);
+              setTest(row);
+            }}
+          />
+        ) : (
+          screen.can_buy && <SimpleRules rules={screen.rules} />
+        )}
 
         <div className="top">
           {!screen.last && (
@@ -197,7 +229,7 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
                     <span className="tag">{loan.news === "bad" ? "Bad news" : "Good news"}</span>
                     <strong>{loan.headline}</strong>
                     <span>
-                      {loan.name} · {loan.risk_text} · {loan.arrival ? "For sale" : "You own it"}
+                      {loan.name} · {pro ? loan.rating : loan.risk_text} · {loan.arrival ? "For sale" : "You own it"}
                     </span>
                   </button>
                 </li>
@@ -213,7 +245,7 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
           <p className="key">
             Companies that owe you money. What does selling mean? <HelpMark term="sell" />
           </p>
-          <Legend />
+          <Legend pro={pro} />
           {shown.length === 0 && <p>Nothing worrying this quarter.</p>}
           {shown.map(row("sell"))}
           <button type="button" onClick={() => setAll(!all)}>
@@ -228,7 +260,7 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
           {screen.can_buy ? (
             <>
               <p className="key">Their lenders want to sell them, this quarter only.</p>
-              <Legend />
+              <Legend pro={pro} />
               {screen.offers.map(row("buy"))}
             </>
           ) : (
@@ -264,11 +296,11 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
               </ul>
               <dl className="effects">
                 {effect.effects
-                  .filter((e) => e.verdict !== "same")
+                  .filter((e) => e.verdict !== "same" && (!pro || e.id === "interest" || e.id === "cash"))
                   .map((e) => (
                     <div key={e.id}>
                       <dt>
-                        {e.label} <HelpMark term={EFFECT_TERM[e.id]!} />
+                        {pro && e.id === "cash" ? "Principal cash" : e.label} <HelpMark term={EFFECT_TERM[e.id]!} />
                       </dt>
                       <dd>
                         {e.before} → <strong>{e.after}</strong>{" "}
@@ -276,6 +308,24 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
                       </dd>
                     </div>
                   ))}
+                {pro &&
+                  effect.compliance
+                    .filter((c) => c.verdict !== "same" && (KEY_TESTS.includes(c.id) || c.state === "bad"))
+                    .map((c) => {
+                      const now = screen.compliance.find((r) => r.id === c.id)!;
+                      return (
+                        <div key={c.id}>
+                          <dt>{now.name}</dt>
+                          <dd>
+                            {now.value} → <strong>{c.value}</strong>{" "}
+                            <span className={`word ${c.verdict}`}>
+                              {c.verdict}
+                              {c.state === "bad" && ", fails"}
+                            </span>
+                          </dd>
+                        </div>
+                      );
+                    })}
               </dl>
               {effect.warning && <p role="alert">{effect.warning}</p>}
             </>
@@ -307,7 +357,25 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
 }
 
 /** What the figures of a loan mean. */
-function Legend() {
+function Legend({ pro }: { pro: boolean }) {
+  if (pro) {
+    return (
+      <p className="legend">
+        <span>
+          Rating <HelpMark term="risk" />
+        </span>
+        <span>
+          Margin <HelpMark term="margin" />
+        </span>
+        <span>
+          Price <HelpMark term="price" />
+        </span>
+        <span>
+          Life <HelpMark term="life" />
+        </span>
+      </p>
+    );
+  }
   return (
     <p className="legend">
       <span>
@@ -323,8 +391,16 @@ function Legend() {
   );
 }
 
-function Row(props: { loan: LoanRow; chosen: boolean; verb: string; disabled: boolean; onToggle: () => void }) {
-  const { loan, chosen, verb, disabled, onToggle } = props;
+type RowProps = {
+  loan: LoanRow;
+  chosen: boolean;
+  verb: string;
+  pro: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+};
+
+function Row({ loan, chosen, verb, pro, disabled, onToggle }: RowProps) {
   return (
     <details id={`loan-${loan.id}`} className={chosen ? "loan chosen" : "loan"}>
       <summary>
@@ -339,11 +415,23 @@ function Row(props: { loan: LoanRow; chosen: boolean; verb: string; disabled: bo
               <i key={n} className={n <= loan.risk ? "on" : undefined} />
             ))}
           </span>
-          {loan.risk_text}
+          {pro ? (
+            <>
+              <b>{loan.rating}</b> {loan.pro.moved}
+            </>
+          ) : (
+            loan.risk_text
+          )}
         </span>
-        <span className="price">
-          Pays <b>{loan.pays}</b> · price <b>{loan.price}</b>
-        </span>
+        {pro ? (
+          <span className="price">
+            <b>{loan.pro.margin}</b> · {verb === "Sell" ? "bid" : "ask"} <b>{loan.pro.price}</b> · {loan.pro.life}
+          </span>
+        ) : (
+          <span className="price">
+            Pays <b>{loan.pays}</b> · price <b>{loan.price}</b>
+          </span>
+        )}
       </summary>
       {loan.headline && (
         <p className={`told ${loan.news}`}>
@@ -358,7 +446,8 @@ function Row(props: { loan: LoanRow; chosen: boolean; verb: string; disabled: bo
         <dt>Details</dt>
         <dd>
           {loan.size} loan, rated {loan.rating}. The price is for every €100 of loan.
-          {loan.arrival && ` ${loan.arrival}.`}
+          {pro && loan.pro.score && ` Rating score ${loan.pro.score}.`}
+          {pro && loan.pro.settles ? ` ${loan.pro.settles}.` : loan.arrival && ` ${loan.arrival}.`}
         </dd>
       </dl>
       <button type="button" aria-pressed={chosen} disabled={disabled} onClick={onToggle}>
