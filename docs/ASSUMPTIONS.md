@@ -62,14 +62,28 @@ Added while building the engine:
 
 The defaults, prices, recoveries and rating changes in the stories were chosen by Claude to show each mechanism clearly. They are illustrative: not a forecast, and not based on a real deal.
 
-## Open questions
+## The simulated world (Phase 3)
 
-Nothing in the engine may depend on these until they are decided.
+Chosen by Claude. All figures are illustrative.
 
-### Before Phase 3
+14. **Scenarios and correlation.** A scenario moves the average of the common factor, so its effect would vanish with zero correlation. Asset correlation is therefore fixed at 20% in the game and is not a player choice.
+15. **Recoveries.** The 65% is the average over the defaults that actually happen in normal times. Recoveries are lower when the economy is bad, and stay between 10% and 95%.
+16. **Price of a defaulted loan.** It starts at a market guess of about 60%, lower under stress, and approaches the cash finally recovered over 4 quarters, discounted by 3% per quarter.
+17. **Maturities.** All loans last longer than the 3 years of the game, so none matures. Early repayments are at par, at the end of the quarter.
+18. **Settlement.** The target is 10 business days for par trades and 20 for distressed ones (price below 90%).
+    - Until the loan arrives, the deal earns nothing on it.
+    - If it arrives after the target, the deal receives the interest of the late days and pays Euribor on the price for the same days. Example: EUR 5m bought at 99, at Euribor 2% plus 4%, arriving on day 42 instead of day 14. Interest of 23,333.33 less funding of 7,700.00 gives compensation of 15,633.33.
+    - Based on public law-firm descriptions of European (LMA) terms. It leaves out fees, the choice between trading with or without accrued interest, and negative rates.
+    - Funds and pending KYC checks take longer. How much longer is an illustrative opinion, not data.
+    - Sales settle at once, which favours the seller.
 
-14. Whether the scenarios may lose their effect as asset correlation approaches zero.
-15. Whether the 65% recovery is an average over the factor or over realised defaults.
-16. How market prices of defaulted loans move over time.
-17. Whether to include loans maturing during the session.
-18. Settlement targets, delayed compensation and trade dates within a quarter.
+Also:
+
+- **Order of play.** The player trades at the start of the quarter, using the cash left after the previous payment date. This applies rule 1: that cash is what remains after shortfalls and cures.
+- No purchases while an OC test fails at today's prices. IC tests are not checked at this point.
+- Sales are always allowed. Purchases must respect the limits of 2.5% per company, 15% per sector and 7.5% in CCC, or leave an exceeded limit no worse.
+- A purchase is reduced to the cash available, with a minimum of EUR 1m.
+- Selling or buying costs 0.4 points for loans near par, 1 point below 95 and 2 points below 80 or after a default.
+- Prices depend on rating, margin, remaining life and market stress. They do not rise above 100.5, because borrowers can repay at par.
+- News mixes the coming quarter with noise: useful, but often wrong.
+- A loan bought and lost in the same quarter pays no interest and no compensation.

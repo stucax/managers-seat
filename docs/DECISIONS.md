@@ -36,3 +36,13 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | Ratios are told as "for every €100 owed" | It needs no knowledge of coverage ratios, and the exact percentages stay in the details. |
 | A small person stands by each level, and the 80 borrowers are drawn at the top | They show who is paid, who is not and who stopped paying. The engine decides their mood, so they never contradict the figures. |
 | Nothing moves while the story is paused | It is easier to read, and respects people who avoid motion. |
+
+## Phase 3
+
+| Decision | Reason |
+|---|---|
+| The fate of every borrower is fixed at the start, from the seed | The player and the automatic manager face the same events, and a decision cannot change anyone else's luck. |
+| Random numbers come from Python's own library, not numpy | The page starts faster, and results are identical in the browser. |
+| Claude wrote the delayed compensation rule, from public sources | The specification left it to the author, who delegated it. The author can review the worked example. |
+| The scenarios were calibrated by playing 250 games each with 8 simple strategies | Reinvesting wins in normal times and defending wins in a crisis. No simple strategy was the best in more than 43% of the games. |
+| An isometric look will be tested in one scene after the game works | The game changes the screen, so a scene built earlier would have to be redone. |

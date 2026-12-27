@@ -125,9 +125,9 @@ Exemplo para teste, com N = 360, D = 292 e t = 1,27: são precisos **8,5354** co
 
 ### 4.6 Liquidação: a parte que quase ninguém modela
 - Um loan comprado não rende logo para o CLO. Cada compra tem um atraso, que depende de ser par ou distressed, do tipo de contraparte e do estado do KYC.
-- Alvos de partida: T+10 para par e T+20 para distressed, em dias úteis. **O autor confirma antes da implementação.**
+- Alvos de partida: T+10 para par e T+20 para distressed, em dias úteis, confirmados em fontes públicas.
 - O motor mede o juro perdido e a delayed compensation, e mostra o custo total para a equity no relatório final.
-- **O autor escreve a regra da delayed compensation e um exemplo numérico**, a partir de documentação pública e do seu conhecimento de mercado. O Claude Code não a inventa.
+- A regra da delayed compensation e um exemplo numérico estão em `docs/ASSUMPTIONS.md` (regra 18). O autor delegou-a no Claude, que a escreveu a partir de documentação pública.
 - As distribuições de atraso são opinião de especialista, identificadas como tal, nunca dados de um empregador.
 
 ### 4.7 Interface do motor
@@ -172,6 +172,8 @@ IC resultante: A/B 224,2%, C 203,1%, D 178,8%.
 | 3. Seat | Crédito, mercado, liquidação, decisões, gestor automático, relatório | Uma sessão completa em cerca de 10 minutos; nenhuma estratégia trivial ganha sempre |
 | 4. Break It | Monte Carlo offline, mapa de calor, cenário reproduzível, análise em SQL | Resultados com intervalo de confiança e número de caminhos |
 | 5. Publicação | README, metodologia, vídeo curto | Um profissional de crédito reviu e as críticas foram tratadas |
+
+**Depois da Fase 3:** uma cena de teste com visual isométrico, em que as empresas são uma pequena cidade. Só se avança se o autor gostar.
 
 As fases 0 a 2 já são um projeto apresentável. Se o tempo apertar, publica-se aí.
 
