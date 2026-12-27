@@ -82,6 +82,9 @@ Also:
 - **Order of play.** The player trades at the start of the quarter, using the cash left after the previous payment date. This applies rule 1: that cash is what remains after shortfalls and cures.
 - No purchases while an OC test fails at today's prices. IC tests are not checked at this point.
 - Sales are always allowed. Purchases must respect the limits of 2.5% per company, 15% per sector and 7.5% in CCC, or leave an exceeded limit no worse.
+- Loans on offer are EUR 7.5m, larger than the opening EUR 5m, so that three trades a quarter are enough to sell and still reinvest.
+- "Losses to expect in a year" uses only the default odds of each rating over four quarters and a 35% loss. It ignores rumours and rating changes.
+- "Owners" adds what they have received to what a sale of everything today would leave them, after repaying the lenders.
 - A purchase is reduced to the cash available, with a minimum of EUR 1m.
 - Selling or buying costs 0.4 points for loans near par, 1 point below 95 and 2 points below 80 or after a default.
 - Prices depend on rating, margin, remaining life and market stress. They do not rise above 100.5, because borrowers can repay at par.

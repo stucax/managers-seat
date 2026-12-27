@@ -44,5 +44,9 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | The fate of every borrower is fixed at the start, from the seed | The player and the automatic manager face the same events, and a decision cannot change anyone else's luck. |
 | Random numbers come from Python's own library, not numpy | The page starts faster, and results are identical in the browser. |
 | Claude wrote the delayed compensation rule, from public sources | The specification left it to the author, who delegated it. The author can review the worked example. |
-| The scenarios were calibrated by playing 250 games each with 8 simple strategies | Reinvesting wins in normal times and defending wins in a crisis. No simple strategy was the best in more than 43% of the games. |
+| The scenarios were calibrated by playing 250 games each with 8 simple strategies | Reinvesting wins in normal times and defending wins in a crisis. No simple strategy was the best in more than 40% of the games. |
+| The page keeps only the seed and the decisions, and the engine replays the game | One copy of the rules, and a shared link will be able to show the same game. |
+| Loans on offer grew from EUR 5m to 7.5m after a full game was played | About three loans are repaid each quarter. With three trades of EUR 5m, any sale left cash idle, so buying three was almost always best. |
+| The first quarter plays at reading speed and the others three times faster | A full game should take about 10 minutes. |
+| The preview shows the losses to expect | Without it, selling a fragile loan looked worse on every line. |
 | An isometric look will be tested in one scene after the game works | The game changes the screen, so a scene built earlier would have to be redone. |
