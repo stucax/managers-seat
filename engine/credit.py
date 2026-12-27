@@ -19,6 +19,7 @@ NORMAL = NormalDist()
 RHO = 0.20  # correlation between borrowers' assets, not between defaults
 OFFERS = 5  # loans offered each quarter
 LOAN_SIZE = 5_000_000
+OFFER_SIZE = 7_500_000  # larger, so that three trades are enough to sell and still reinvest
 MAX_PRICE = 1.005  # borrowers can repay at par, so nobody pays much more
 
 RATINGS = ("CCC", "B-", "B", "B+", "BB")  # worst first
@@ -139,7 +140,7 @@ def _offers(seed: int, quarter: int) -> list[Issuer]:
         fund, pending, luck = rng.random() < max(slow, 0.3), rng.random() < slow, _normal(rng)
         offers.append(
             Issuer(
-                f"Q{quarter}-{k + 1}", _name(n, sector), sector, LOAN_SIZE, margin, rating, life,
+                f"Q{quarter}-{k + 1}", _name(n, sector), sector, OFFER_SIZE, margin, rating, life,
                 "fund" if fund else "bank", not pending, luck,
             )
         )

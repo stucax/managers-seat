@@ -105,7 +105,7 @@ class _Player:
     def mood(self, key: str, v: dict, short: bool) -> str:
         """How the figure beside a level looks: waiting, happy or worried."""
         got = v["paid"] + v["redirected"] > 0
-        if key in self.unpaid or short and (self.stage == "interest" or self.events.liquidate):
+        if key in self.unpaid or short and (self.stage == "interest" or self.result.state.status != "active"):
             return "worried"
         if key == "equity" and v["why"] and not got:
             return "worried"
@@ -199,11 +199,12 @@ class _Player:
         return f"{fact}. The gate closes."
 
 
-def _opening_text(events: QuarterEvents, r: QuarterResult) -> str:
+def _opening_text(events: QuarterEvents, before: DealState, r: QuarterResult) -> str:
     collected = f"{eur(r.interest_collected)} of interest comes in from the loans."
     if events.defaults:
         verb = "stops" if len(events.defaults) == 1 else "stop"
-        riskier = f" and {len(events.ratings)} others look much riskier" if events.ratings else ""
+        weak = sum(events.ratings.get(loan.id) == "CCC" != loan.rating for loan in before.loans)
+        riskier = f" and {weak} {'other looks' if weak == 1 else 'others look'} much riskier" if weak else ""
         return f"{_loans(len(events.defaults))} {verb} paying{riskier}. {collected}"
     return collected
 
@@ -214,7 +215,7 @@ def _principal_text(events: QuarterEvents, before: DealState, r: QuarterResult) 
     if events.prepayments:
         return f"Borrowers also repay {_loans(len(events.prepayments))} in full. That loan money goes down the same pipe, separately."
     if events.recoveries:
-        return f"{eur(r.principal_collected)} is recovered from loans that stopped paying earlier."
+        return f"{eur(sum(events.recoveries.values()))} is recovered from loans that stopped paying earlier."
     if r.state.principal_cash > before.principal_cash:
         return "The cash held back by the early warning joins the money set aside for new loans."
     return "The deal also has money set aside from repaid loans and earlier warnings."
@@ -234,12 +235,12 @@ def _summary(events: QuarterEvents, before: DealState, r: QuarterResult) -> list
     hard = [t.name for t in failed if t.name != "Reinvestment"]
     if events.defaults:
         changed = f"{_loans(len(events.defaults))} stopped paying."
-    elif events.liquidate:
+    elif r.state.status != "active":
         changed = "The remaining loans were sold and the deal closed."
     elif events.recoveries:
-        changed = f"{eur(r.principal_collected)} was recovered from loans that had stopped paying."
+        changed = f"{eur(sum(events.recoveries.values()))} was recovered from loans that had stopped paying."
     elif events.prepayments:
-        changed = f"{_loans(len(events.prepayments))} were repaid, and the cash went to the lenders."
+        changed = f"{_loans(len(events.prepayments))} {'was' if len(events.prepayments) == 1 else 'were'} repaid early."
     else:
         changed = "All the loans that were paying kept paying."
 
@@ -248,7 +249,7 @@ def _summary(events: QuarterEvents, before: DealState, r: QuarterResult) -> list
 
     names = [c.name for c in r.state.params.classes]
     waiting = [n for n, d, old in zip(names, r.state.deferred, before.deferred, strict=True) if d - old > 1]
-    if events.liquidate:
+    if r.state.status != "active":
         lost = [
             f"Class {n} lost {eur(b + d)}"
             for n, b, d in zip(names, r.state.balances, r.state.deferred, strict=True)
@@ -303,9 +304,12 @@ def _borrowers(before: DealState, events: QuarterEvents) -> dict:
     return {"each": each, "text": f"{each.count('p')} borrowers are paying{stopped}"}
 
 
-def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_equity: float) -> dict:
+def quarter_view(
+    before: DealState, events: QuarterEvents, r: QuarterResult, best_equity: float, borrowers: dict
+) -> dict:
+    ended = r.state.status != "active"
     player = _Player(before, events, r, best_equity)
-    player.start("interest", r.interest_collected, _opening_text(events, r), interest_detail(before, events, r))
+    player.start("interest", r.interest_collected, _opening_text(events, before, r), interest_detail(before, events, r))
 
     def start_principal() -> None:
         cash = sum(q.amount for q in r.payments if q.source != "interest") + r.state.principal_cash
@@ -327,7 +331,9 @@ def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_eq
         if stage == "principal" and player.stage == "interest":
             start_principal()
         player.payment(p) if kind == "payment" else player.test(t)
-    empty = [c.name for c in r.state.params.classes if events.liquidate and _paid_back(r, c.name) <= 0]
+    empty = [c.name for c in r.state.params.classes if ended and _paid_back(r, c.name) <= 0]
+    if _paid(r, "equity") > 0:
+        empty = []  # repaid in earlier quarters, not left without cash
     if empty:
         player.unpaid = {*empty, "manager", "equity"}
         classes = ", ".join(f"Class {name}" for name in empty)
@@ -338,9 +344,9 @@ def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_eq
         player.add("kept", None, f"{eur(r.state.principal_cash)} is kept in the deal, ready to buy new loans.")
     return {
         "quarter": r.quarter,
-        "period": "Closing" if events.liquidate else "Reinvestment" if events.reinvesting else "Repayment",
+        "period": "Closing" if ended else "Reinvestment" if events.reinvesting else "Repayment",
         "failed": any(not t.passed and t.name != "Reinvestment" for t in r.tests if t.stage == "interest"),
-        "borrowers": _borrowers(before, events),
+        "borrowers": borrowers,
         "frames": player.frames,
         "summary": _summary(events, before, r),
         "table": _table(r),
@@ -353,7 +359,8 @@ def story_view(story: Story) -> dict:
     best_equity = max(_paid(r, "equity") for r in results[:-1])
     state, quarters = stories.new_deal(stories.standard_params(), stories.portfolio()), []
     for r in results:
-        quarters.append(_quarter(state, stories.events(story, r.quarter), r, best_equity))
+        events = stories.events(story, r.quarter)
+        quarters.append(quarter_view(state, events, r, best_equity, _borrowers(state, events)))
         state = r.state
     return {
         "id": story.id,

@@ -15,6 +15,7 @@ from engine.metrics import irr
 from engine.view import app_data
 from engine.credit import SCENARIOS
 from engine.game import Buy, Sell, TradeError, new_game, observe, step
+from engine.play import handle, scenarios
 
 def played(seed, scenario):
     """A whole game with a sale and a purchase in every quarter that allows them."""
@@ -29,6 +30,15 @@ def played(seed, scenario):
         game = turn.game
         log.append([repr(view), repr(turn.trades), turn.result.to_dict()])
     return log
+
+def shown(seed, scenario):
+    """The same requests the page makes, without trades."""
+    asked = {"seed": seed, "scenario": scenario}
+    screens = [handle({"kind": "screen", "history": [], **asked})]
+    while screens[-1]["screen"]["end"] is None:
+        screens.append(handle({"kind": "screen", "history": [[]] * len(screens), **asked}))
+    sale = "sell:" + screens[0]["screen"]["loans"][0]["id"]
+    return [screens, handle({"kind": "draft", "history": [], "actions": [sale], **asked})]
 `;
 // JSON keeps the full precision of a double, so comparing the text is exact.
 const cases = {
@@ -36,6 +46,7 @@ const cases = {
   "hand-built case, every payment and test": "[r.to_dict() for r in hand_case()]",
   "the three stories, as the app shows them": "app_data()",
   "6 whole games, with trades": "[played(seed, s) for s in SCENARIOS for seed in (1, 2)]",
+  "the game screens": "[scenarios(), [shown(3, s) for s in SCENARIOS]]",
   "hand-built case, equity IRR": "irr(hand_case()[-1].state.equity_flows)",
 };
 const names = Object.keys(cases);

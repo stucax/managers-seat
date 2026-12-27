@@ -243,7 +243,9 @@ def preview(game: Game, actions: Sequence[Action]) -> Preview:
 # ---------------------------------------------------------------- the quarter
 
 
-def _events(w: World, deal: DealState) -> QuarterEvents:
+def events_of(game: Game, deal: DealState) -> QuarterEvents:
+    """What the coming quarter brings to `deal`, the portfolio after the trades."""
+    w = world(game.seed, game.scenario)
     q = deal.quarter + 1
     paths = {loan.id: w.paths[loan.id] for loan in deal.loans}
     healthy = {loan.id for loan in deal.loans if not loan.defaulted}
@@ -270,5 +272,5 @@ def step(game: Game, actions: Sequence[Action]) -> Turn:
     if game.deal.status != "active":
         raise ValueError(f"The deal has ended: {game.deal.status}")
     deal, trades = _trade(game, actions)
-    result = run_quarter(deal, _events(world(game.seed, game.scenario), deal))
+    result = run_quarter(deal, events_of(game, deal))
     return Turn(replace(game, deal=result.state), trades, result)

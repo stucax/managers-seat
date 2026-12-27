@@ -146,10 +146,10 @@ def test_limits_block_a_trade_that_makes_things_worse():
     )
     g = replace(g, deal=replace(g.deal, loans=crowded))
     other = next(loan.id for loan in crowded if loan.sector == "Other" and loan.id != sold.id)
-    same = next(loan.id for loan in crowded if loan.sector == offer.sector)
+    same = [loan.id for loan in crowded if loan.sector == offer.sector][:2]
     with pytest.raises(TradeError, match="15%"):
         preview(g, [Sell(other), Buy(offer.id)])
-    preview(g, [Sell(same), Buy(offer.id)])  # swapping inside the sector does not make it worse
+    preview(g, [*map(Sell, same), Buy(offer.id)])  # EUR 10m out, 7.5m in: the sector does not grow
 
 
 def test_ccc_limit():

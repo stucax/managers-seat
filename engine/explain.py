@@ -128,19 +128,29 @@ test_detail.__test__ = False
 
 
 def interest_detail(before: DealState, events: QuarterEvents, r: QuarterResult) -> dict:
-    paying = [loan for loan in before.loans if not loan.defaulted and loan.id not in events.defaults]
+    alive = [loan for loan in before.loans if not loan.defaulted and loan.id not in events.defaults]
+    paying = [loan for loan in alive if loan.settlement is None]
     par = sum(loan.par for loan in paying)
     margin = sum(loan.par * loan.margin for loan in paying) / par if par else 0.0
     euribor = max(events.euribor, 0.0)
+    usual = par * (euribor + margin) * events.days / 360
+    # Loans bought this quarter earn only from the day they arrive.
+    new = r.interest_collected - usual if len(alive) > len(paying) else 0.0
+    extra = f" + {money(new)}" if new else ""
+    arriving = [("From loans just bought, since they arrived", money(new))] if new else []
     return _detail(
         "collect_interest",
-        [f"{money(par)} × ({percent(euribor)} + {percent(margin, 6)}) × {events.days} / 360 = {money(r.interest_collected)}"],
+        [
+            f"{money(par)} × ({percent(euribor)} + {percent(margin, 6)}) × {events.days} / 360{extra}"
+            f" = {money(r.interest_collected)}"
+        ],
         [
             ("Loans paying interest", str(len(paying))),
             ("Their total amount", money(par)),
             ("Average margin", percent(margin, 4)),
             ("Euribor", percent(euribor)),
             ("Days in the quarter", str(events.days)),
+            *arriving,
         ],
     )
 
@@ -149,7 +159,7 @@ def principal_detail(before: DealState, events: QuarterEvents, r: QuarterResult,
     recovered = sum(events.recoveries.values())
     kept = sum(p.amount for p in r.payments if p.rule == "reinvestment")
     parts = [
-        ("Set aside in earlier quarters", before.principal_cash),
+        ("Set aside earlier, or from loans sold", before.principal_cash),
         ("Loans repaid by borrowers", r.principal_collected - recovered),
         ("Recovered from loans that stopped paying", recovered),
         ("Kept by the early warning", kept),
