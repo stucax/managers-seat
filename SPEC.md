@@ -33,7 +33,9 @@ Os dilemas têm de ser reais:
 
 No fim, um relatório de uma página mostra a IRR da equity, as classes pagas por inteiro, a decisão que mais custou e a comparação com um gestor automático que enfrentou **exatamente os mesmos acontecimentos**. O resultado pode ser partilhado por link, com a seed e as decisões.
 
-### 2.3 Break It: partir a estrutura
+### 2.3 Break It: partir a estrutura (abandonada)
+Trocada pelo verificador de trades da secção 2.7, em dezembro de 2026. Fica descrita para o caso de se retomar.
+
 Stress test ao contrário: escolhes uma classe e a app procura a menor subida de defaults que lhe causa perda, para uma dada recuperação.
 - Mapa de calor de defaults contra recuperações, com a fronteira de perda de cada classe.
 - Clicar num ponto do mapa abre esse cenário na Cascade, para ver como aconteceu.
@@ -52,6 +54,18 @@ A app tem de servir a quem nunca viu um CLO por dentro.
 - **Depois de cada trimestre:** um resumo de três frases sobre o que mudou, quem recebeu e quem perdeu.
 - A ajuda pode ser escondida, funciona com teclado e em telemóvel, e nunca tapa os números que explica.
 - Os valores citados na ajuda vêm do motor. A ajuda é texto escrito, não um chatbot.
+
+### 2.7 Check a trade: verificar um trade
+A parte útil fora do jogo: "posso fazer este trade?".
+- A carteira vem de um ficheiro CSV, colada do Excel, ou do exemplo sintético. Nunca sai do computador de quem a usa.
+- Os limites, o dinheiro e as classes podem ser mudados.
+- Escolhem-se vendas e compras. A app responde sim ou não, com a razão, e mostra cada teste antes e depois, com a fórmula.
+- Uma compra não pode quebrar um teste, nem piorar um que já falha. Uma venda é sempre possível, com aviso.
+- Mostra os juros perdidos até o loan chegar, para os dias escolhidos.
+- É um protótipo com regras simplificadas. Não serve para trades reais, e isso está escrito no ecrã.
+
+### 2.8 A cidade
+Na mesa de decisão, cada loan é um edifício. A forma diz o setor, a cor do telhado diz o risco, uma nuvem é uma má notícia e uma bandeira uma boa. Tudo o que o desenho diz está também em palavras, e há uma lista para quem a prefere.
 
 ## 3. O negócio modelado
 
@@ -171,16 +185,14 @@ IC resultante: A/B 224,2%, C 203,1%, D 178,8%.
 | 1. Motor | Carteira, cascata, testes OC/IC, registo de pagamentos | Caso à mão ao cêntimo e propriedades a passar |
 | 2. Cascade | Animação e painel Why? com cenários fixos. **Primeira versão pública** | Alguém de fora da área explica o que viu após 90 segundos |
 | 3. Seat | Crédito, mercado, liquidação, decisões, gestor automático, relatório | Uma sessão completa em cerca de 10 minutos; nenhuma estratégia trivial ganha sempre |
-| 4. Break It | Monte Carlo offline, mapa de calor, cenário reproduzível, análise em SQL | Resultados com intervalo de confiança e número de caminhos |
+| 4. Check a trade | Verificador de trades (2.7), no lugar do Break It | Para a mesma carteira, dá exatamente os mesmos testes que o jogo |
 | 5. Publicação | README, metodologia, vídeo curto | Um profissional de crédito reviu e as críticas foram tratadas |
-
-**Depois da Fase 3:** uma cena de teste com visual isométrico, em que as empresas são uma pequena cidade. Só se avança se o autor gostar.
 
 As fases 0 a 2 já são um projeto apresentável. Se o tempo apertar, publica-se aí.
 
 **Extra, só depois da Fase 5:** deixar agentes de IA jogarem pela interface `policy` e compará-los com humanos e com o gestor automático nas mesmas seeds.
 
-### Monte Carlo
+### Monte Carlo (só se o Break It for retomado)
 - Os resultados pesados são calculados offline e guardados; o browser só corre simulações pequenas.
 - Por classe: probabilidade de perda, perda esperada, VaR e Expected Shortfall a 99%, vida média.
 - Para a equity: distribuição da IRR. Se perde tudo, a IRR é −100%; não se descarta o caso.

@@ -73,3 +73,10 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | A second waterfall, written again from the specification, is compared with the engine in every test run | One author can repeat the same slip in the code and in the spreadsheet. Two versions that agree in thousands of quarters rule out slips, though not a shared misreading of a rule. |
 | Text was cut on the investors page, the start of the game and the short decisions | The author found the app heavy to read. What remains is what a visitor needs at that moment; the rest is folded or gone. |
 | The professional view can be chosen before starting, and lists what is simpler than in a real deal | A professional decides in the first minute whether the author knows the subject. Saying what is missing is part of the answer. |
+| A trade checker replaces the planned stress test (Break It) | The author wanted something useful, not only educational. "May I do this trade?" is a question a CLO team asks every day, and the engine already had almost every answer. |
+| The checker must give the same tests as the game for the same portfolio | They reach the figures by different routes. A test compares all 15 of them in three games. |
+| Portfolios are read as CSV or pasted from Excel, not as .xlsx files | It needs no new dependency, and copying cells works from any spreadsheet. |
+| The portfolio is not saved, not even in the browser | Someone may paste data that is not theirs to leave behind on a computer. |
+| The app opens on three pictures: learn, play, check | Each visitor finds their own way in. The page on investors moved inside "Learn", to keep three choices. |
+| The desk of the game became a town | Reading rows of figures felt like work. A cloud over a roof is seen at once. The list of loans is still there for those who prefer it. |
+| Text on the desk fell from about 580 to 130 words, and to 260 in the professional view | What the picture already says is no longer written beside it. The figures and the reasons remain, one click away. |

@@ -116,6 +116,18 @@ The short decisions:
 - "Give or take" is a 95% margin of error for the average. It covers the luck of the draw, not the simplifications of the model.
 - The three situations were picked by hand from a search of many games, because both choices win often there. They are not typical moments, and their percentages say nothing about how often a sale or a cheap loan pays off in general.
 
+The trade checker:
+
+- It uses the same coverage, haircut and delivery rules as the game. Real documents have many more tests and exceptions.
+- A purchase may not break a test, or make a failing one worse. Sales alone are always allowed, with a warning. When sales and purchases are checked together, the portfolio before all of them is compared with the one after all of them.
+- Every trade counts as settled at once in the tests. The wait only changes the cost shown.
+- The cost of the wait is the interest missed until the chosen day, less delayed compensation after T+10 business days (T+20 below 90). Business days are turned into calendar days.
+- Interest coverage assumes that every loan pays for a whole quarter of 91 days, with no floor on Euribor.
+- Any rating is read as one of five groups: BB and above, B+, B, B- and CCC. The scores are this project's own, unless the file has a Score column.
+- Loans are added up by company name and by sector name, ignoring capital letters. Sectors are the reader's own words, not an agency's.
+- Loans in default count at the lower of market price and 65% in the coverage tests, and are left out of the averages.
+- If every amount is below 1,000, the file is read as millions, and the page says so.
+
 The study of slow deliveries:
 
 - Each game keeps the trades the automatic manager made with the usual delivery times. Only the wait changes: every purchase arrives after the same number of days, from 0 to 56.

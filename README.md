@@ -1,12 +1,16 @@
 # The Manager's Seat
 
-An interactive simulator of a European CLO. You sit in the manager's chair, make decisions about a loan portfolio and watch every euro flow down the payment waterfall.
+A trade checker for a European CLO, and a game that shows how one works.
+
+- **[Check a trade](https://stucax.github.io/managers-seat/#check)**: load a loan portfolio (CSV, or pasted from Excel), set the limits, and see every test before and after the trade, with the calculation behind it and the cost of a slow delivery. The portfolio never leaves your computer.
+- **Play the manager**: 80 loans, shown as a small town, and 12 quarters of decisions. Every euro then flows down the payment waterfall.
+- **See how it works**: a 90-second tour of the waterfall.
 
 **[Open the simulator](https://stucax.github.io/managers-seat/)** · [one decision, two minutes](https://stucax.github.io/managers-seat/#decision=gate) · [a study of slow deliveries](https://stucax.github.io/managers-seat/#study=delays)
 
-**Status:** three ready-made stories play in an animated cascade, with a 90-second guided tour and the calculation behind every value. The engine matches a [hand-built case](tests/golden/README.md) to the cent. You can also play a 12-quarter game: read the news, sell and buy loans, preview the effect and run the quarter. A professional view shows every coverage, concentration and portfolio quality test, with the calculation behind it. The final report compares you with an automatic manager that faced the same events, shows your best and costliest decisions, and gives a link to share the game. Three two-minute decisions show how the same choice ends in 1,000 possible futures. A small study measures what slow loan deliveries cost the owners. A short page explains who invests in CLOs, with sources.
+**How it is checked:** the engine matches a [hand-built case](tests/golden/README.md) to the cent, a second waterfall written separately from the specification agrees with it in thousands of quarters, and the trade checker must give the same tests as the game for the same portfolio.
 
-> Educational project. All data is synthetic, and all issuers, managers and banks are fictional. This is not investment advice.
+> Educational prototype, with simplified rules. Not for real trades. All data is synthetic, and all issuers, managers and banks are fictional. This is not investment advice.
 
 ## How it works
 
