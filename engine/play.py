@@ -6,7 +6,7 @@ so the same link always shows the same game.
 
 from functools import lru_cache
 
-from engine import coverage, credit
+from engine import coverage, credit, headlines
 from engine.credit import RATINGS, SCENARIOS, opening_book, world
 from engine.deal import DealState, standard_params
 from engine.game import Buy, Game, Sell, TradeError, events_of, new_game, observe, preview, step
@@ -100,7 +100,7 @@ def _tests(deal: DealState) -> tuple[float, float, float]:
 
 
 def expected_losses(loans) -> float:
-    """What the ratings alone say about the next year. Rumours are not included."""
+    """What the ratings alone say about the next year. News is not included."""
     return sum(
         loan.par * (1 - (1 - credit.MIGRATION[loan.rating][0]) ** 4) * (1 - standard_params().expected_recovery)
         for loan in loans if not loan.defaulted
@@ -165,11 +165,11 @@ def _flag(news: str, risk: int, before: int | None) -> tuple[str, str]:
     if risk == 0:
         return "stopped", "Stopped paying"
     if news == "bad":
-        return "bad", "Bad rumours"
+        return "bad", "Bad news"
     if before and risk > before:
         return "worse", "Became riskier"
     if news == "good":
-        return "good", "Good rumours"
+        return "good", "Good news"
     if before and risk < before:
         return "better", "Became safer"
     return "", ""
@@ -256,14 +256,19 @@ def _screen(seed: int, scenario: str, history: History) -> dict:
     game, last = _played(seed, scenario, history)
     view, end = observe(game), _end(game)
     order = {"stopped": 0, "bad": 1, "worse": 2}
+
+    def told(row: dict, x) -> dict:
+        return row | {"news": x.news, "headline": headlines.headline(seed, x.id, x.sector, view.quarter, x.news)}
+
     loans = [] if end else sorted(
-        map(_loan_row, view.loans), key=lambda r: (not r["attention"], order.get(r["flag"], 3), -r["risk"], r["name"])
+        (told(_loan_row(x), x) for x in view.loans), key=lambda r: (not r["attention"], order.get(r["flag"], 3), -r["risk"], r["name"])
     )
     return {
         "seed": seed, "scenario": scenario, "scenario_name": SCENARIOS[scenario].name,
         "quarter": min(view.quarter, QUARTERS), "quarters": QUARTERS, "can_buy": view.reinvesting,
         "meters": _meters(game), "news": last["news"] if last else [],
-        "loans": loans, "offers": [] if end else [_offer_row(x) for x in view.offers],
+        "news_guide": headlines.GUIDE,
+        "loans": loans, "offers": [] if end else [told(_offer_row(x), x) for x in view.offers],
         "levels": [{"id": key, "name": name, "plain": plain, "role": role} for key, name, plain, role in LEVELS],
         "last": last, "end": end,
     }

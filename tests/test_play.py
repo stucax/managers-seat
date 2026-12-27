@@ -5,7 +5,8 @@ from dataclasses import replace
 
 import pytest
 
-from engine.credit import SCENARIOS, world
+from engine import headlines
+from engine.credit import SCENARIOS, opening_book, world
 from engine.deal import Loan
 from engine.play import expected_losses, handle
 from tests.test_explain import JARGON, number
@@ -124,6 +125,32 @@ def test_a_trade_that_is_not_allowed_explains_why():
     s = screen(1, "base")
     got = draft(1, "base", [], [f"buy:{s['offers'][0]['id']}"])
     assert not got["ok"] and "cash" in got["error"]
+
+
+def test_every_sector_has_good_and_bad_headlines():
+    sectors = {i.sector for i in opening_book()}
+    assert set(headlines.BAD) == set(headlines.GOOD) == sectors
+    every = [text for group in (headlines.BAD, headlines.GOOD) for texts in group.values() for text in texts]
+    assert len(set(every)) == len(every)
+
+
+@ALL
+def test_every_piece_of_news_has_a_headline_that_fits(game):
+    count = 0
+    for s in PLAYED[game]:
+        for row in s["loans"] + s["offers"]:
+            assert bool(row["headline"]) == bool(row["news"])
+            if row["news"]:
+                count += 1
+                assert row["headline"] in {"bad": headlines.BAD, "good": headlines.GOOD}[row["news"]][row["sector"]]
+            assert (row["flag"] == "bad") <= (row["news"] == "bad")
+    assert count > 10
+
+
+def test_headlines_do_not_depend_on_what_happens_next():
+    """They use only the seed, the company, the quarter and the hint already shown."""
+    assert headlines.headline(1, "L01", "Food", 3, "bad") == headlines.headline(1, "L01", "Food", 3, "bad")
+    assert headlines.headline(1, "L01", "Food", 3, "") == ""
 
 
 def test_nonsense_is_refused():

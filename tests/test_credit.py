@@ -143,3 +143,22 @@ def test_news_is_useful_but_imperfect():
     with_news, without = (hit[k][0] / hit[k][1] for k in (True, False))
     assert with_news > 3 * without
     assert with_news < 0.5
+
+
+def test_what_the_game_says_about_news_is_true():
+    """1 in 8 high-risk companies with bad news stops paying next, and fewer than 1 in 100 without."""
+    count = {}
+    for seed in range(200):
+        for path in World(seed, "base").paths.values():
+            for t in range(path.start, QUARTERS):
+                now, then = path.ratings[t], path.ratings[t + 1]
+                if now == "D" or (path.prepay_quarter and path.prepay_quarter <= t):
+                    continue
+                row = count.setdefault((now in ("B-", "CCC"), path.news[t] == "bad"), [0, 0, 0])
+                row[0] += 1
+                row[1] += path.default_quarter == t + 1
+                row[2] += then != "D" and RATINGS.index(then) < RATINGS.index(now)
+    fragile, quiet, safer = count[True, True], count[True, False], count[False, True]
+    assert 1 / 9 < fragile[1] / fragile[0] < 1 / 7
+    assert quiet[1] / quiet[0] < 1 / 100
+    assert safer[2] > 5 * safer[1]
