@@ -1,28 +1,381 @@
+/* A technical drawing: thin ink on drafting film. Money is the only strong colour. */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --film: #e8eef0;
+  --sheet: #f6f9fa;
+  --ink: #14262f;
+  --line: #56707d;
+  --faint: #bccad0;
+  --money: #f4b400;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--film);
+  font-family: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.45;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+* {
+  box-sizing: border-box;
 }
 
-dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1.5rem;
-}
-
-dd {
+body {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  padding: 1.25rem clamp(1rem, 4vw, 3rem);
+  max-width: 78rem;
+  margin-inline: auto;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.masthead {
+  display: grid;
+  gap: 0.35rem;
+  grid-area: head;
+}
+
+.masthead p {
+  max-width: 60ch;
+}
+
+.status {
+  grid-area: now;
+  padding: 2rem 0;
 }
 
 footer {
-  margin-top: 3rem;
-  padding-top: 1rem;
-  border-top: 1px solid;
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.layout {
+  display: grid;
+  gap: 1.25rem 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
+  grid-template-areas:
+    "head cascade"
+    "now cascade"
+    "after cascade"
+    "stories cascade";
+  grid-template-rows: auto auto auto 1fr;
+}
+
+.stories {
+  grid-area: stories;
+  align-self: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+}
+
+.stories legend {
+  padding: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.stories label {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--faint);
+  cursor: pointer;
+}
+
+.stories input {
+  accent-color: var(--ink);
+  margin: 0.3rem 0 0;
+}
+
+.stories strong {
+  display: block;
+  font-weight: 600;
+}
+
+.now {
+  grid-area: now;
+}
+
+.after {
+  grid-area: after;
+}
+
+.when,
+.key {
+  font-size: 0.95rem;
+  color: #3d5561;
+}
+
+/* Fixed room for the sentence, so that the controls do not jump. */
+.sentence {
+  min-height: 6.9rem;
+  margin: 0.4rem 0 1rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  line-height: 1.35;
+  max-width: 36ch;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: #fff;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--ink);
+}
+
+button.primary {
+  min-width: 8.5rem;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #24414f;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.summary {
+  min-height: 8.6rem;
+  margin: 0 0 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.summary h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.summary[data-shown="false"] p {
+  color: #3d5561;
+}
+
+.quarters {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.25rem;
+  max-width: 34rem;
+}
+
+.quarters button {
+  padding: 0;
+}
+
+.quarters button.failed {
+  background: repeating-linear-gradient(135deg, var(--sheet) 0 5px, var(--faint) 5px 7px);
+}
+
+.quarters button[aria-current] {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+  font-weight: 700;
+}
+
+.key {
+  margin-top: 0.4rem;
+}
+
+/* The drawing */
+.cascade {
+  grid-area: cascade;
+  width: 100%;
+  max-height: max(40rem, calc(100vh - 2.5rem));
+  background: var(--sheet);
+  border: 1px solid var(--faint);
+  padding: 0.5rem;
+}
+
+.cascade text {
+  fill: var(--ink);
+  font-size: 13px;
+}
+
+.cascade .inflow,
+.cascade .name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cascade .amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.cascade .short,
+.cascade .active .name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.mark {
+  stroke: var(--line);
+}
+
+.money {
+  fill: var(--money);
+}
+
+.stream,
+.level {
+  transition: transform 0.7s ease-out;
+}
+
+.ripple {
+  stroke: #fff;
+  stroke-opacity: 0.75;
+  stroke-width: 2;
+  stroke-dasharray: 5 12;
+  animation: run 0.7s linear infinite;
+}
+
+.inlet {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.inlet.live {
+  stroke: var(--money);
+  stroke-width: 7;
+}
+
+.leaf {
+  fill: url(#hatch);
+  stroke: var(--ink);
+  transition: transform 0.5s ease-in-out;
+}
+
+.hatch-ground {
+  fill: var(--sheet);
+}
+
+.hatch-line {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.gate.waiting text {
+  opacity: 0.6;
+}
+
+.return-wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 11;
+}
+
+.return {
+  fill: none;
+  stroke: var(--money);
+  stroke-width: 8;
+}
+
+.arrow {
+  fill: var(--ink);
+}
+
+@keyframes run {
+  to {
+    stroke-dashoffset: -17;
+  }
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "head" "now" "cascade" "after" "stories";
+  }
+
+  /* The sentence stays in view while the drawing scrolls under it. */
+  .now {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-inline: -1rem;
+    padding: 0.5rem 1rem 0.75rem;
+    background: var(--film);
+    border-bottom: 1px solid var(--faint);
+  }
+
+  .sentence {
+    min-height: 6.2rem;
+    margin: 0.2rem 0 0.6rem;
+    font-size: 1.15rem;
+    max-width: none;
+  }
+
+  .controls {
+    flex-wrap: nowrap;
+  }
+
+  .controls button {
+    padding: 0 0.7rem;
+  }
+
+  button.primary {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .cascade {
+    max-height: none;
+    padding: 0.25rem 0;
+  }
+
+  .cascade text {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -1,0 +1,203 @@
+import type { Frame, GateState, Level } from "./protocol";
+
+// Drawing units. The drawing is narrow so that its text stays readable on a phone.
+const WIDTH = 480;
+const CHANNEL = 200; // centre of the main pipe
+const PIPE = 46;
+const STREAM = 38; // width of the stream when all the cash is there
+const TANK = { x: 256, width: 78, height: 44 };
+const RETURN = 18; // the pipe that takes redirected cash back up
+const TOP = 52;
+
+type Row = { id: string; kind: "level" | "gate"; y: number };
+
+// Where each gate sits: right after this level.
+const GATE_AFTER: Record<string, string[]> = {
+  B: ["A/B"],
+  C: ["C"],
+  D: ["D"],
+  E: ["E", "Reinvestment"],
+};
+
+function layout(levels: Level[]): { rows: Row[]; height: number } {
+  const rows: Row[] = [];
+  let y = TOP;
+  for (const level of levels) {
+    rows.push({ id: level.id, kind: "level", y: y + 28 });
+    y += 58;
+    for (const gate of GATE_AFTER[level.id] ?? []) {
+      rows.push({ id: gate, kind: "gate", y: y + 22 });
+      y += 46;
+    }
+  }
+  return { rows, height: y + 4 };
+}
+
+const width = (flow: number) => (flow > 0.0005 ? Math.max(3, flow * STREAM) : 0);
+
+type Props = { levels: Level[]; frames: Frame[]; index: number };
+
+export function Cascade({ levels, frames, index }: Props) {
+  const { rows, height } = layout(levels);
+  const frame = frames[index]!;
+  const rowOf = (id: string | null, kind: Row["kind"]) =>
+    rows.findIndex((row) => row.id === id && row.kind === kind);
+
+  // How far down the cash has come, and how much was left after each row.
+  const after: (number | undefined)[] = rows.map(() => undefined);
+  const returns = new Map<string, boolean>();
+  let at = -1;
+  let gate: string | null = null;
+  frames.slice(0, index + 1).forEach((f, i) => {
+    if (f.stage !== frame.stage) return;
+    if (f.kind === "test") gate = f.focus;
+    if (f.diverted && gate) {
+      returns.set(gate, i === index);
+      after[at] = f.flow;
+    } else if (f.focus) {
+      const isGate = f.kind === "test" || f.focus === "Reinvestment";
+      at = Math.max(at, rowOf(f.focus, isGate ? "gate" : "level"));
+      after[at] = f.flow;
+    }
+  });
+
+  let flow = 1;
+  const segments = rows.map((row, i) => {
+    const segment = { from: i === 0 ? TOP - 14 : rows[i - 1]!.y, to: row.y, flow: i <= at ? flow : 0, live: i === at };
+    flow = after[i] ?? flow;
+    return segment;
+  });
+  const aRow = rows[rowOf("A", "level")]!;
+
+  return (
+    <svg className="cascade" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={frame.text}>
+      <defs>
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" className="hatch-ground" />
+          <line x1="0" y1="0" x2="0" y2="6" className="hatch-line" />
+        </pattern>
+      </defs>
+
+      <text x={CHANNEL} y={18} textAnchor="middle" className="inflow">
+        {frame.stage === "interest" ? "Interest" : "Loan principal"}: {frames.find((f) => f.stage === frame.stage)!.cash_text} comes in
+      </text>
+      <path d={`M${CHANNEL - 40} 28 L${CHANNEL - PIPE / 2} ${TOP - 6} M${CHANNEL + 40} 28 L${CHANNEL + PIPE / 2} ${TOP - 6}`} className="wall" />
+      <rect x={CHANNEL - STREAM / 2} y={30} width={STREAM} height={TOP - 36} className="money" />
+
+      {[-1, 1].map((side) => (
+        <line
+          key={side}
+          x1={CHANNEL + (side * PIPE) / 2}
+          x2={CHANNEL + (side * PIPE) / 2}
+          y1={TOP - 6}
+          y2={rows.at(-1)!.y + 12}
+          className="wall"
+        />
+      ))}
+
+      {segments.map((s, i) => {
+        const w = width(s.flow);
+        return (
+          <g key={i}>
+            <rect
+              x={CHANNEL - STREAM / 2}
+              y={s.from}
+              width={STREAM}
+              height={s.to - s.from}
+              className="money stream"
+              style={{ transform: `scaleX(${w / STREAM})`, transformOrigin: `${CHANNEL}px 0` }}
+            />
+            {s.live && w > 0 && <line x1={CHANNEL} x2={CHANNEL} y1={s.from} y2={s.to} className="ripple" />}
+          </g>
+        );
+      })}
+
+      {rows.map((row) =>
+        row.kind === "level" ? (
+          <Tank key={row.id} row={row} level={levels.find((l) => l.id === row.id)!} frame={frame} />
+        ) : (
+          <Gate key={`gate-${row.id}`} row={row} gate={frame.gates[row.id]!} active={frame.focus === row.id && frame.kind === "test"} />
+        ),
+      )}
+
+      {[...returns].map(([id, live]) => {
+        const y = rows[rowOf(id, "gate")]!.y - 20;
+        const d = `M${CHANNEL - PIPE / 2} ${y} H${RETURN} V${aRow.y - 14} H${CHANNEL - PIPE / 2 - 4}`;
+        return (
+          <g key={id}>
+            <path d={d} className="return-wall" />
+            <path d={d} className="return" />
+            {live && <path d={d} className="ripple" fill="none" />}
+            <path d={`M${CHANNEL - PIPE / 2 - 12} ${aRow.y - 22} l12 8 l-12 8 z`} className="arrow" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Tank({ row, level, frame }: { row: Row; level: Level; frame: Frame }) {
+  const state = frame.levels[level.id]!;
+  const active = frame.focus === level.id && frame.kind === "payment";
+  const top = row.y - TANK.height / 2;
+  return (
+    <g className={active ? "tank active" : "tank"}>
+      <line x1={CHANNEL + PIPE / 2} x2={TANK.x} y1={row.y - 14} y2={row.y - 14} className={active && frame.amount > 0 ? "inlet live" : "inlet"} />
+      <rect
+        x={TANK.x}
+        y={top}
+        width={TANK.width}
+        height={TANK.height}
+        className="money level"
+        style={{ transform: `scaleY(${state.fill})`, transformOrigin: `0 ${top + TANK.height}px` }}
+      />
+      <path d={`M${TANK.x} ${top} V${top + TANK.height} H${TANK.x + TANK.width} V${top}`} className="wall" />
+      {[0.25, 0.5, 0.75].map((mark) => (
+        <line key={mark} x1={TANK.x + TANK.width - 8} x2={TANK.x + TANK.width} y1={top + TANK.height * mark} y2={top + TANK.height * mark} className="mark" />
+      ))}
+      <text x={TANK.x + TANK.width + 12} y={row.y - 6} className="name">{level.name}</text>
+      <text x={TANK.x + TANK.width + 12} y={row.y + 11} className={state.short ? "amount short" : "amount"}>
+        {state.text}
+      </text>
+      {(state.redirected_text || state.short) && (
+        <text x={TANK.x + TANK.width + 12} y={row.y + 26} className="note">
+          {state.redirected_text || "not paid in full"}
+        </text>
+      )}
+    </g>
+  );
+}
+
+const GATE_WORD = { waiting: "", open: "Open", closed: "Closed", cured: "Reopened" };
+
+function Gate({ row, gate, active }: { row: Row; gate: GateState; active: boolean }) {
+  const closed = gate.state === "closed";
+  const early = row.id === "Reinvestment";
+  const half = PIPE / 2;
+  const right = CHANNEL - half - 14;
+  return (
+    <g className={`gate ${gate.state}${active ? " active" : ""}`}>
+      {[-1, 1].map((side) => {
+        const hinge = CHANNEL + side * half;
+        return (
+          <rect
+            key={side}
+            x={side < 0 ? hinge : hinge - half}
+            y={row.y - 4}
+            width={half}
+            height={8}
+            className="leaf"
+            style={{ transform: `rotate(${closed ? 0 : side * -82}deg)`, transformOrigin: `${hinge}px ${row.y}px` }}
+          />
+        );
+      })}
+      <text x={right} y={row.y - 1} textAnchor="end" className="name">
+        {early ? "Early warning" : `Test ${row.id}`}
+      </text>
+      <text x={right} y={row.y + 14} textAnchor="end" className="amount">
+        {gate.text && `${gate.text} (${gate.minimum})`}
+      </text>
+      <text x={CHANNEL + half + 12} y={row.y + 5} className="note">{early && closed ? "Goes off" : early && gate.state === "open" ? "Quiet" : GATE_WORD[gate.state]}</text>
+    </g>
+  );
+}

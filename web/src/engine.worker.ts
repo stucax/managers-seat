@@ -1,5 +1,5 @@
 import { loadPyodide, version } from "pyodide";
-import type { EngineReply, EngineRequest } from "./protocol";
+import type { EngineReply } from "./protocol";
 
 // The Python sources are bundled as text: there is only one copy of the engine.
 const sources = import.meta.glob<string>("../../engine/**/*.py", {
@@ -8,42 +8,26 @@ const sources = import.meta.glob<string>("../../engine/**/*.py", {
   eager: true,
 });
 
-async function start() {
-  const py = await loadPyodide({
-    indexURL: `https://cdn.jsdelivr.net/pyodide/v${version}/full/`,
-  });
-  await py.loadPackage("numpy");
-
-  for (const [path, source] of Object.entries(sources)) {
-    const target = `/app/${path.replace("../../", "")}`;
-    py.FS.mkdirTree(target.slice(0, target.lastIndexOf("/")));
-    py.FS.writeFile(target, source);
-  }
-  py.runPython(`
-import sys
-sys.path.insert(0, "/app")
-import json
-from engine import engine_info
-`);
-  return py;
-}
-
-const ready = start();
-
-function reply(message: EngineReply) {
-  self.postMessage(message);
-}
-
-self.onmessage = async (event: MessageEvent<EngineRequest>) => {
+async function run(): Promise<EngineReply> {
   try {
-    const py = await ready;
-    const engineInfo = py.runPython("lambda seed: json.dumps(engine_info(seed))");
-    try {
-      reply({ ok: true, info: JSON.parse(engineInfo(event.data.seed)) });
-    } finally {
-      engineInfo.destroy();
+    const py = await loadPyodide({
+      indexURL: `https://cdn.jsdelivr.net/pyodide/v${version}/full/`,
+    });
+    for (const [path, source] of Object.entries(sources)) {
+      const target = `/app/${path.replace("../../", "")}`;
+      py.FS.mkdirTree(target.slice(0, target.lastIndexOf("/")));
+      py.FS.writeFile(target, source);
     }
+    const json = py.runPython(`
+import json, sys
+sys.path.insert(0, "/app")
+from engine.view import app_data
+json.dumps(app_data())
+`);
+    return { ok: true, data: JSON.parse(json) };
   } catch (error) {
-    reply({ ok: false, error: String(error) });
+    return { ok: false, error: String(error) };
   }
-};
+}
+
+run().then((reply) => self.postMessage(reply));
