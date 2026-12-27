@@ -207,8 +207,12 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
         </div>
 
         <section className="loans" aria-label="Your loans">
-          <h3>{all ? "All your loans" : "Your loans to watch"}</h3>
-          <p className="key">Open a loan to see what selling it would mean.</p>
+          <h3>
+            {all ? "All your loans" : "Your loans to watch"} <HelpMark term="loan" />
+          </h3>
+          <p className="key">
+            Companies that owe you money. What does selling mean? <HelpMark term="sell" />
+          </p>
           <Legend />
           {shown.length === 0 && <p>Nothing worrying this quarter.</p>}
           {shown.map(row("sell"))}
@@ -218,10 +222,12 @@ export function Desk({ screen, busy, draft, onConfirm, onLeave }: Props) {
         </section>
 
         <section className="offers" aria-label="Loans for sale">
-          <h3>Loans you can buy</h3>
+          <h3>
+            Loans you can buy <HelpMark term="buy" />
+          </h3>
           {screen.can_buy ? (
             <>
-              <p className="key">These five are for sale this quarter only.</p>
+              <p className="key">Their lenders want to sell them, this quarter only.</p>
               <Legend />
               {screen.offers.map(row("buy"))}
             </>

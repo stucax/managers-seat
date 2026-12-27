@@ -51,6 +51,10 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
           loans to sell and which to buy. Then watch the cash run down.
         </p>
         <p>
+          <strong>What is a loan here?</strong> Money that a company owes to your fund. Buying one
+          makes you its lender. Selling one hands that place, and its risk, to someone else.
+        </p>
+        <p>
           <strong>Your goal:</strong> earn as much as you can for the owners, without the lenders
           losing money. A game takes about 10 minutes.
         </p>

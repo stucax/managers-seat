@@ -93,6 +93,24 @@ export const GLOSSARY = {
     why: "A deal may hold only a few. Above the limit, they count at their lower market price.",
     example: "With a limit of 7.5%, the part above it counts at 75 instead of 100.",
   },
+  loan: {
+    name: "A loan in your fund",
+    what: "Money that a company owes to your fund. You are its lender: you do not own the company or its shares. Large loans are split among many lenders, and you hold a slice.",
+    why: "The slice pays you interest every quarter, and the full amount at the end. If the company stops paying, the loss is yours.",
+    example: "A company borrowed €300m from banks and funds. Your fund holds €5m of it, and earns about €75k a quarter at 6%.",
+  },
+  sell: {
+    name: "Selling a loan",
+    what: "Another investor pays you today and takes your place as the lender. The company still owes the same amount, but to someone else.",
+    why: "You leave before a possible problem. In return, you give up the interest and often accept a small loss.",
+    example: "You sell a €5m slice at €96 and get €4.8m. You lose €200k for certain, but if the company fails later, it is not your problem.",
+  },
+  buy: {
+    name: "Buying a loan",
+    what: "You pay the bank or fund that holds the slice, and become the lender in its place. The company got its money long ago, so nothing goes to it.",
+    why: "It puts your cash to work: cash earns nothing, while a loan pays interest. You also take the risk that the company stops paying.",
+    example: "You pay €4.8m for a €5m slice at €96. It pays interest on €5m, and if the company repays it all, you also gain €200k.",
+  },
   safety: {
     name: "Safety margin",
     what: "How much value the loans can lose before a safety check fails and a gate closes.",
