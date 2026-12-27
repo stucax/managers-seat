@@ -1,15 +1,28 @@
-// Checks that native Python and Pyodide return exactly the same draws.
+// Checks that native Python and Pyodide return exactly the same results.
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadPyodide } from "pyodide";
 
-const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919);
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const cache = fileURLToPath(new URL("../.pyodide-cache/", import.meta.url));
 
-const setup = "import json; from engine import engine_info";
-const call = `json.dumps([engine_info(seed) for seed in ${JSON.stringify(SEEDS)}])`;
+const setup = `
+import json, platform
+from engine import engine_info
+from engine.examples import hand_case
+from engine.metrics import irr
+`;
+// JSON keeps the full precision of a double, so comparing the text is exact.
+const cases = {
+  "200 random seeds": "[engine_info(seed)['sample'] for seed in range(0, 200 * 7919, 7919)]",
+  "hand-built case, every payment and test": "[r.to_dict() for r in hand_case()]",
+  "hand-built case, equity IRR": "irr(hand_case()[-1].state.equity_flows)",
+};
+const names = Object.keys(cases);
+const call = `json.dumps([platform.python_version(), ${Object.values(cases)
+  .map((expression) => `json.dumps(${expression})`)
+  .join(", ")}])`;
 
 const native = JSON.parse(
   execFileSync("uv", ["run", "python", "-c", `${setup}\nprint(${call})`], {
@@ -26,21 +39,11 @@ py.mountNodeFS("/app", root);
 py.runPython('import sys; sys.path.insert(0, "/app")');
 const browser = JSON.parse(py.runPython(`${setup}\n${call}`));
 
+console.log(`native Python ${native[0]}, Pyodide Python ${browser[0]}`);
 let failures = 0;
-SEEDS.forEach((seed, i) => {
-  // JSON keeps the full precision of a double, so this is an exact comparison.
-  if (JSON.stringify(native[i].sample) !== JSON.stringify(browser[i].sample)) {
-    failures += 1;
-    console.error(`seed ${seed} differs`, native[i].sample, browser[i].sample);
-  }
+names.forEach((name, i) => {
+  const same = native[i + 1] === browser[i + 1];
+  if (!same) failures += 1;
+  console.log(`${same ? "OK    " : "FAILED"} ${name} (${native[i + 1].length} characters)`);
 });
-if (native[0].numpy !== browser[0].numpy) {
-  failures += 1;
-  console.error(`numpy differs: ${native[0].numpy} vs ${browser[0].numpy}`);
-}
-
-console.log(
-  `native Python ${native[0].python}, Pyodide Python ${browser[0].python}, numpy ${browser[0].numpy}`,
-);
-console.log(failures ? `FAILED: ${failures}` : `OK: ${SEEDS.length} seeds identical`);
 process.exit(failures ? 1 : 0);
