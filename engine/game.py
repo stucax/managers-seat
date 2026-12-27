@@ -10,7 +10,7 @@ from engine import coverage, quality
 from engine.compliance import ISSUER_LIMIT, SECTOR_LIMIT
 from engine.credit import REINVESTMENT_QUARTERS, Future, Issuer, World, opening_book, world
 from engine.deal import DealState, Loan, new_deal, standard_params
-from engine.settlement import settlement_for
+from engine.settlement import Delivery, settlement_for
 from engine.stories import DAYS, EURIBOR, QUARTERS, RECOVERY_LAG
 from engine.waterfall import QuarterEvents, QuarterResult, run_quarter
 
@@ -51,6 +51,7 @@ class Game:
     scenario: str
     deal: DealState
     future: Future | None = None  # only to study what else could have happened
+    delivery: Delivery | None = None  # only to study the cost of delays
 
 
 @dataclass(frozen=True)
@@ -118,10 +119,10 @@ def _as_loan(issuer: Issuer, price: float, **changes) -> Loan:
     return Loan(issuer.id, issuer.par, issuer.margin, issuer.rating, price, sector=issuer.sector, **changes)
 
 
-def new_game(seed: int, scenario: str) -> Game:
+def new_game(seed: int, scenario: str, delivery: Delivery | None = None) -> Game:
     paths = world(seed, scenario).paths
     book = [_as_loan(i, paths[i.id].prices[0], purchase_price=0.99) for i in opening_book()]
-    return Game(seed, scenario, new_deal(standard_params(), book))
+    return Game(seed, scenario, new_deal(standard_params(), book), delivery=delivery)
 
 
 def _offered(w: World, quarter: int) -> list[tuple[Issuer, float]]:
@@ -219,8 +220,11 @@ def _trade(game: Game, actions: Sequence[Action]) -> tuple[DealState, tuple[Trad
         if par < SMALLEST_PURCHASE:
             raise TradeError("There is not enough cash. Sell a loan first, or wait for one to be repaid.")
         mid = w.paths[issuer.id].prices[deal.quarter]
+        settlement = settlement_for(issuer, price)
+        if game.delivery:
+            settlement = game.delivery.of(settlement)
         loans[issuer.id] = replace(
-            _as_loan(issuer, mid, purchase_price=price, settlement=settlement_for(issuer, price)), par=par
+            _as_loan(issuer, mid, purchase_price=price, settlement=settlement), par=par
         )
         trades.append(Trade("buy", issuer.id, par, price, -par * price))
         cash = max(0.0, cash - par * price)

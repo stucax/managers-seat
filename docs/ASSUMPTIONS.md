@@ -115,3 +115,12 @@ The short decisions:
 - Two futures count as level when the owners receive within EUR 50,000 of each other. The timing of the cash is ignored.
 - "Give or take" is a 95% margin of error for the average. It covers the luck of the draw, not the simplifications of the model.
 - The three situations were picked by hand from a search of many games, because both choices win often there. They are not typical moments, and their percentages say nothing about how often a sale or a cheap loan pays off in general.
+
+The study of slow deliveries:
+
+- Each game keeps the trades the automatic manager made with the usual delivery times. Only the wait changes: every purchase arrives after the same number of days, from 0 to 56.
+- The cost is what the owners receive with no wait, less what they receive with it. The return is measured in points a year.
+- "Without compensation" means the buyer gets nothing for days after the target. It is a comparison, not a description of the market.
+- The cash is paid on the trade date and earns nothing while the loan is on its way. In practice the buyer pays on delivery and may earn some interest until then, so the cost is probably overstated.
+- Fees, staff time, failed trades and slow sales are left out.
+- The margin of error is 95% and covers only the luck of the games. It is small because each game is compared with itself.

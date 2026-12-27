@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { challengeInHash } from "./Challenge";
 import { Compare } from "./Compare";
+import { studyInHash } from "./Delays";
 import { Drawing } from "./Drawing";
 import { ExplainPanel, HelpContext, HelpMark, type Topic } from "./Explain";
 import { GLOSSARY, type TermId } from "./glossary";
@@ -43,7 +44,7 @@ type Mode = "learn" | "play" | "investors";
 export function App() {
   const engine = useEngine();
   const [mode, setMode] = useState<Mode>(
-    fromHash(location.hash) || challengeInHash(location.hash) ? "play" : "learn",
+    fromHash(location.hash) || challengeInHash(location.hash) || studyInHash(location.hash) ? "play" : "learn",
   );
 
   // Someone pasted another game in the address bar.

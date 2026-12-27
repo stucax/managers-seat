@@ -35,7 +35,7 @@ function rememberChallenge(id: string | null) {
 }
 
 /** The way in, on the first screen of the game. */
-export function ChallengeList({ onOpen }: { onOpen: (id: string) => void }) {
+export function ChallengeList({ onOpen, onStudy }: { onOpen: (id: string) => void; onStudy: () => void }) {
   return (
     <section className="short" aria-label="Three short decisions">
       <h3>Only two minutes?</h3>
@@ -48,13 +48,18 @@ export function ChallengeList({ onOpen }: { onOpen: (id: string) => void }) {
           </button>
         ))}
       </div>
+      <p>
+        <button type="button" className="link" onClick={onStudy}>
+          A small study: what does it cost to wait for a loan?
+        </button>
+      </p>
     </section>
   );
 }
 
-type Props = { id: string; onOpen: (id: string) => void; onLeave: () => void };
+type Props = { id: string; onOpen: (id: string) => void; onStudy: () => void; onLeave: () => void };
 
-export function ChallengePage({ id, onOpen, onLeave }: Props) {
+export function ChallengePage({ id, onOpen, onStudy, onLeave }: Props) {
   const index = CHALLENGES.findIndex((c) => c.id === id);
   const c = CHALLENGES[index]!;
   const next = CHALLENGES[index + 1];
@@ -176,6 +181,11 @@ export function ChallengePage({ id, onOpen, onLeave }: Props) {
         {chosen !== null && next && (
           <button type="button" className="primary" onClick={() => onOpen(next.id)}>
             Next decision
+          </button>
+        )}
+        {chosen !== null && id === "wait" && (
+          <button type="button" onClick={onStudy}>
+            See what waiting costs
           </button>
         )}
         <button type="button" className={chosen !== null && !next ? "primary" : undefined} onClick={onLeave}>

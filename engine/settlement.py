@@ -23,6 +23,18 @@ class Settlement:
 
 
 @dataclass(frozen=True)
+class Delivery:
+    """For the study of delays: every purchase arrives on the same day, whatever its seller."""
+
+    day: int
+    compensated: bool = True
+
+    def of(self, usual: Settlement) -> Settlement:
+        # With a target that is never reached, no day is late and nothing is compensated.
+        return Settlement(usual.target_day if self.compensated else 10**6, self.day)
+
+
+@dataclass(frozen=True)
 class FirstQuarter:
     interest: float
     compensation: float

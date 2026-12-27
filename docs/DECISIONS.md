@@ -67,3 +67,6 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | Each decision shows 1,000 possible futures instead of one | One outcome teaches the wrong lesson. A good decision can go badly, and a poor one can go well. |
 | The situations were chosen so that each choice wins in at least a quarter of the futures | With an obvious answer there is nothing to weigh. A test keeps this true. |
 | The results are calculated offline and saved in a file | 6,000 games are too slow for a browser. Tests repeat part of them and compare every text, so the file cannot go out of date unnoticed. |
+| A small study measures what slow deliveries cost the owners | Few public tools model settlement. It gives the project one question of its own, with an answer anyone can repeat with one command. |
+| In the study, every loan arrives on the same day, instead of adding days to each usual delay | It is easier to explain, and it shows where the target date changes the cost of a day. |
+| The study is linked from the first screen of the game and the third decision, not from the menu | It is for the curious. A beginner does not need it. |

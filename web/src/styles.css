@@ -1600,6 +1600,86 @@ select {
   background: #cc5a1c;
 }
 
+.delays svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.delays svg text {
+  font-size: 15px;
+  fill: currentColor;
+}
+
+@media (max-width: 700px) {
+  .delays svg text {
+    font-size: 24px;
+  }
+}
+
+.delays .grid {
+  stroke: var(--faint);
+}
+
+.delays polyline {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.delays .paid polyline {
+  stroke: #2468a8;
+}
+
+.delays .unpaid polyline {
+  stroke: #cc5a1c;
+}
+
+.delays circle {
+  stroke: var(--sheet);
+  stroke-width: 2;
+}
+
+.delays .paid circle {
+  fill: #2468a8;
+}
+
+.delays .unpaid circle {
+  fill: #cc5a1c;
+}
+
+.delays .base,
+.delays .picked {
+  stroke: var(--line);
+}
+
+.delays .target {
+  stroke: var(--line);
+  stroke-dasharray: 5 4;
+}
+
+.delays rect {
+  fill: transparent;
+}
+
+.delays rect:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.delays .readout {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.delays .side.unpaid::before {
+  background: #cc5a1c;
+}
+
+.challenge .scroll {
+  overflow-x: auto;
+}
+
 /* Who invests */
 .investors {
   display: grid;

@@ -2,7 +2,7 @@
 
 An interactive simulator of a European CLO. You sit in the manager's chair, make decisions about a loan portfolio and watch every euro flow down the payment waterfall.
 
-**Status:** three ready-made stories play in an animated cascade, with a 90-second guided tour and the calculation behind every value. The engine matches a [hand-built case](tests/golden/README.md) to the cent. You can also play a 12-quarter game: read the news, sell and buy loans, preview the effect and run the quarter. A professional view shows every coverage, concentration and portfolio quality test, with the calculation behind it. The final report compares you with an automatic manager that faced the same events, shows your best and costliest decisions, and gives a link to share the game. Three two-minute decisions show how the same choice ends in 1,000 possible futures. A short page explains who invests in CLOs, with sources.
+**Status:** three ready-made stories play in an animated cascade, with a 90-second guided tour and the calculation behind every value. The engine matches a [hand-built case](tests/golden/README.md) to the cent. You can also play a 12-quarter game: read the news, sell and buy loans, preview the effect and run the quarter. A professional view shows every coverage, concentration and portfolio quality test, with the calculation behind it. The final report compares you with an automatic manager that faced the same events, shows your best and costliest decisions, and gives a link to share the game. Three two-minute decisions show how the same choice ends in 1,000 possible futures. A small study measures what slow loan deliveries cost the owners. A short page explains who invests in CLOs, with sources.
 
 > Educational project. All data is synthetic, and all issuers, managers and banks are fictional. This is not investment advice.
 
@@ -24,7 +24,12 @@ npm run parity          # check that Python and Pyodide agree
 npm run build           # build the static site
 ```
 
-The results of the short decisions are calculated offline. After a change to the engine, run `uv run python -m research.challenges` to refresh them.
+Some results are calculated offline. After a change to the engine, refresh them:
+
+```sh
+uv run python -m research.challenges   # the three short decisions
+uv run python -m research.delays       # the study of slow deliveries
+```
 
 Every push to `main` runs the tests and, if they pass, publishes the site to GitHub Pages.
 

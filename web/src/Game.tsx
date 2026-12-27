@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChallengeList, ChallengePage, challengeInHash } from "./Challenge";
+import { Delays, studyInHash } from "./Delays";
 import { Desk } from "./Desk";
 import { fromHash, remember } from "./link";
 import { Payout } from "./Payout";
@@ -21,6 +22,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
   const [phase, setPhase] = useState<"decide" | "payout" | "end">("decide");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [study, setStudy] = useState(() => studyInHash(location.hash));
   const [challenge, setChallenge] = useState(() => challengeInHash(location.hash));
   const [opened, setOpened] = useState(false);
   const [pro, changeView] = useStored("managers-seat-pro");
@@ -61,8 +63,23 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
     remember(null);
   }
 
+  if (study) return <Delays onLeave={() => setStudy(false)} />;
+
+  function openStudy() {
+    setChallenge(null);
+    setStudy(true);
+  }
+
   if (challenge) {
-    return <ChallengePage key={challenge} id={challenge} onOpen={setChallenge} onLeave={() => setChallenge(null)} />;
+    return (
+      <ChallengePage
+        key={challenge}
+        id={challenge}
+        onOpen={setChallenge}
+        onStudy={openStudy}
+        onLeave={() => setChallenge(null)}
+      />
+    );
   }
 
   if (!game || !screen) {
@@ -99,7 +116,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
-        <ChallengeList onOpen={setChallenge} />
+        <ChallengeList onOpen={setChallenge} onStudy={openStudy} />
       </main>
     );
   }
