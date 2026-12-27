@@ -58,6 +58,10 @@ Added while building the engine:
 - If no cash is left for expenses or the senior fee, and Classes A and B are owed nothing, the unpaid amount is written off.
 - Rule 12 is not in the engine yet: until Phase 3 there are no purchases.
 
+## The three stories
+
+The defaults, prices, recoveries and rating changes in the stories were chosen by Claude to show each mechanism clearly. They are illustrative: not a forecast, and not based on a real deal.
+
 ## Open questions
 
 Nothing in the engine may depend on these until they are decided.

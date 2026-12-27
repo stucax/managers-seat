@@ -22,3 +22,14 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | Each payment stores a rule key, and the wording lives once in `engine/rules.py` | The "Why?" panel and the in-app help use the same text. |
 | Quarter events are an input of the engine | Phase 1 can be tested with known events. Phase 3 will generate them at random. |
 | The tests were checked with 15 deliberate errors | The first version missed 5 of them, so tests were added until all 15 were caught. |
+
+## Phase 2
+
+| Decision | Reason |
+|---|---|
+| The engine writes the sentences, formatted amounts and drawing proportions | The interface never calculates a financial value. |
+| All three stories are calculated once, when the page opens | Moving between quarters is immediate, and going back needs no recalculation. |
+| Yellow is used only for money | The eye follows the cash without a legend. |
+| Tests recalculate every formula shown in the "Why?" panel | An explanation cannot disagree with the value it explains. |
+| The tour uses real moments of one story | Its figures cannot drift away from the simulation. |
+| Nothing moves while the story is paused | It is easier to read, and respects people who avoid motion. |
