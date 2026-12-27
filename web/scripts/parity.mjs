@@ -38,7 +38,8 @@ def shown(seed, scenario):
     while screens[-1]["screen"]["end"] is None:
         screens.append(handle({"kind": "screen", "history": [[]] * len(screens), **asked}))
     sale = "sell:" + screens[0]["screen"]["loans"][0]["id"]
-    return [screens, handle({"kind": "draft", "history": [], "actions": [sale], **asked})]
+    ended = handle({"kind": "report", "history": [[sale]] + [[]] * (len(screens) - 2), **asked})
+    return [screens, ended, handle({"kind": "draft", "history": [], "actions": [sale], **asked})]
 `;
 // JSON keeps the full precision of a double, so comparing the text is exact.
 const cases = {

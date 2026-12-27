@@ -11,12 +11,15 @@ from engine.credit import RATINGS, SCENARIOS, opening_book, world
 from engine.deal import DealState, standard_params
 from engine.game import Buy, Game, Sell, TradeError, events_of, new_game, observe, preview, step
 from engine.metrics import irr
+from engine.report import report
 from engine.stories import DAYS, EURIBOR, QUARTERS
 from engine.view import LEVELS, eur, per_100, quarter_view
 
 RISK = {rating: 5 - n for n, rating in enumerate(RATINGS)}  # CCC is 5, BB is 1
 RISK_WORD = {0: "Stopped paying", 1: "Low risk", 2: "Fairly low risk", 3: "Medium risk", 4: "High risk", 5: "Very high risk"}
 USUAL_EQUITY = 1_770_000  # what the owners get in a good quarter: a full tank
+
+BROKEN = "This link is not valid. It may be incomplete, or from an older version of the game."
 
 History = tuple[tuple[str, ...], ...]
 
@@ -34,6 +37,8 @@ def _played(seed: int, scenario: str, history: History) -> tuple[Game, dict | No
     if not history:
         return new_game(seed, scenario), None
     game, _ = _played(seed, scenario, history[:-1])
+    if game.deal.status != "active":
+        raise TradeError(BROKEN)
     actions = [_action(a) for a in history[-1]]
     turn = step(game, actions)
     traded = preview(game, actions).deal
@@ -297,10 +302,32 @@ def _draft(seed: int, scenario: str, history: History, actions: list[str]) -> di
     return {"effects": effects, "trades": trades, "warning": "These trades would close a gate." if closes else ""}
 
 
+def _report(seed: int, scenario: str, history: History) -> dict:
+    game, _ = _played(seed, scenario, history)
+    if game.deal.status == "active":
+        raise TradeError("The report appears when the game ends.")
+    return report(seed, scenario, [[_action(a) for a in quarter] for quarter in history])
+
+
+def _checked(request: dict) -> tuple[int, str, History]:
+    """Anyone can edit a link, so nothing in it is trusted."""
+    seed, scenario, history = (request.get(key) for key in ("seed", "scenario", "history"))
+    good = (
+        isinstance(seed, int) and 0 <= seed < 1_000_000_000
+        and isinstance(scenario, str) and scenario in SCENARIOS
+        and isinstance(history, list) and len(history) <= QUARTERS
+        and all(isinstance(q, list) and all(isinstance(a, str) for a in q) for q in history)
+    )
+    if not good:
+        raise TradeError(BROKEN)
+    return seed, scenario, tuple(map(tuple, history))
+
+
 def handle(request: dict) -> dict:
     try:
-        history = tuple(tuple(x) for x in request["history"])
-        args = int(request["seed"]), request["scenario"], history
+        args = _checked(request)
+        if request["kind"] == "report":
+            return {"ok": True, "report": _report(*args)}
         if request["kind"] == "draft":
             return {"ok": True, "draft": _draft(*args, request["actions"])}
         return {"ok": True, "screen": _screen(*args)}
