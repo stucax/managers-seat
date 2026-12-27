@@ -8,12 +8,22 @@ export type LevelState = {
   short: boolean;
   text: string;
   redirected_text: string;
+  why: number[]; // frames of this quarter that explain it
 };
 
 export type GateState = {
   state: "waiting" | "open" | "closed" | "cured";
   text: string;
   minimum: string;
+  why: number[];
+};
+
+export type Detail = {
+  title: string;
+  plain: string;
+  formula: string;
+  worked: string[];
+  inputs: { label: string; value: string }[];
 };
 
 export type Frame = {
@@ -27,6 +37,7 @@ export type Frame = {
   gates: Record<string, GateState>;
   diverted: boolean;
   amount: number;
+  detail: Detail | null;
 };
 
 export type Quarter = {
@@ -35,6 +46,7 @@ export type Quarter = {
   failed: boolean;
   frames: Frame[];
   summary: string[];
+  table: { label: string; value: number; text: string }[];
 };
 
 export type Level = { id: string; name: string; plain: string };
@@ -47,6 +59,8 @@ export type Story = {
   quarters: Quarter[];
 };
 
-export type AppData = { stories: Story[] };
+export type TourStep = { story: string; quarter: number; frame: number; text: string; seconds: number };
+
+export type AppData = { stories: Story[]; tour: TourStep[] };
 
 export type EngineReply = { ok: true; data: AppData } | { ok: false; error: string };

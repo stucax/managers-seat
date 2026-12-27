@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import type { Topic } from "./Explain";
 import type { Frame, GateState, Level } from "./protocol";
 
 // Drawing units. The drawing is narrow so that its text stays readable on a phone.
@@ -35,9 +37,45 @@ function layout(levels: Level[]): { rows: Row[]; height: number } {
 
 const width = (flow: number) => (flow > 0.0005 ? Math.max(3, flow * STREAM) : 0);
 
-type Props = { levels: Level[]; frames: Frame[]; index: number };
+type Props = {
+  levels: Level[];
+  frames: Frame[];
+  index: number;
+  moving: boolean;
+  onSelect: (topic: Topic) => void;
+};
 
-export function Cascade({ levels, frames, index }: Props) {
+/** A part of the drawing that opens its explanation, by mouse or keyboard. */
+function Part(props: {
+  label: string;
+  className: string;
+  area: { x: number; y: number; width: number; height: number };
+  onSelect: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={`${props.label}. Explain`}
+      className={`part ${props.className}`}
+      onClick={(event) => {
+        event.currentTarget.focus();
+        props.onSelect();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        props.onSelect();
+      }}
+    >
+      <rect {...props.area} className="hit" />
+      {props.children}
+    </g>
+  );
+}
+
+export function Cascade({ levels, frames, index, moving, onSelect }: Props) {
   const { rows, height } = layout(levels);
   const frame = frames[index]!;
   const rowOf = (id: string | null, kind: Row["kind"]) =>
@@ -67,10 +105,11 @@ export function Cascade({ levels, frames, index }: Props) {
     flow = after[i] ?? flow;
     return segment;
   });
+  const inflow = `${frame.stage === "interest" ? "Interest" : "Loan principal"}: ${frames.find((f) => f.stage === frame.stage)!.cash_text} comes in`;
   const aRow = rows[rowOf("A", "level")]!;
 
   return (
-    <svg className="cascade" viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={frame.text}>
+    <svg className={moving ? "cascade moving" : "cascade"} viewBox={`0 0 ${WIDTH} ${height}`} role="group" aria-label="The cascade, from the first to be paid to the last">
       <defs>
         <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="6" height="6" className="hatch-ground" />
@@ -78,9 +117,11 @@ export function Cascade({ levels, frames, index }: Props) {
         </pattern>
       </defs>
 
-      <text x={CHANNEL} y={18} textAnchor="middle" className="inflow">
-        {frame.stage === "interest" ? "Interest" : "Loan principal"}: {frames.find((f) => f.stage === frame.stage)!.cash_text} comes in
-      </text>
+      <Part label={inflow} className="" area={{ x: 70, y: 1, width: 260, height: 25 }} onSelect={() => onSelect({ kind: "inflow" })}>
+        <text x={CHANNEL} y={18} textAnchor="middle" className="inflow">
+          {inflow}
+        </text>
+      </Part>
       <path d={`M${CHANNEL - 40} 28 L${CHANNEL - PIPE / 2} ${TOP - 6} M${CHANNEL + 40} 28 L${CHANNEL + PIPE / 2} ${TOP - 6}`} className="wall" />
       <rect x={CHANNEL - STREAM / 2} y={30} width={STREAM} height={TOP - 36} className="money" />
 
@@ -114,9 +155,9 @@ export function Cascade({ levels, frames, index }: Props) {
 
       {rows.map((row) =>
         row.kind === "level" ? (
-          <Tank key={row.id} row={row} level={levels.find((l) => l.id === row.id)!} frame={frame} />
+          <Tank key={row.id} row={row} level={levels.find((l) => l.id === row.id)!} frame={frame} onSelect={onSelect} />
         ) : (
-          <Gate key={`gate-${row.id}`} row={row} gate={frame.gates[row.id]!} active={frame.focus === row.id && frame.kind === "test"} />
+          <Gate key={`gate-${row.id}`} row={row} gate={frame.gates[row.id]!} active={frame.focus === row.id && frame.kind === "test"} onSelect={onSelect} />
         ),
       )}
 
@@ -136,12 +177,17 @@ export function Cascade({ levels, frames, index }: Props) {
   );
 }
 
-function Tank({ row, level, frame }: { row: Row; level: Level; frame: Frame }) {
+function Tank({ row, level, frame, onSelect }: { row: Row; level: Level; frame: Frame; onSelect: Props["onSelect"] }) {
   const state = frame.levels[level.id]!;
   const active = frame.focus === level.id && frame.kind === "payment";
   const top = row.y - TANK.height / 2;
   return (
-    <g className={active ? "tank active" : "tank"}>
+    <Part
+      label={[level.name, state.text, state.redirected_text].filter(Boolean).join(", ")}
+      className={active ? "tank active" : "tank"}
+      area={{ x: TANK.x - 6, y: top - 5, width: WIDTH - TANK.x, height: TANK.height + 11 }}
+      onSelect={() => onSelect({ kind: "level", id: level.id })}
+    >
       <line x1={CHANNEL + PIPE / 2} x2={TANK.x} y1={row.y - 14} y2={row.y - 14} className={active && frame.amount > 0 ? "inlet live" : "inlet"} />
       <rect
         x={TANK.x}
@@ -164,19 +210,26 @@ function Tank({ row, level, frame }: { row: Row; level: Level; frame: Frame }) {
           {state.redirected_text || "not paid in full"}
         </text>
       )}
-    </g>
+    </Part>
   );
 }
 
 const GATE_WORD = { waiting: "", open: "Open", closed: "Closed", cured: "Reopened" };
 
-function Gate({ row, gate, active }: { row: Row; gate: GateState; active: boolean }) {
+function Gate({ row, gate, active, onSelect }: { row: Row; gate: GateState; active: boolean; onSelect: Props["onSelect"] }) {
   const closed = gate.state === "closed";
   const early = row.id === "Reinvestment";
   const half = PIPE / 2;
   const right = CHANNEL - half - 14;
+  const name = early ? "Early warning" : `Test ${row.id}`;
+  const word = early && closed ? "Goes off" : early && gate.state === "open" ? "Quiet" : GATE_WORD[gate.state];
   return (
-    <g className={`gate ${gate.state}${active ? " active" : ""}`}>
+    <Part
+      label={[name, gate.text && `${gate.text}, ${gate.minimum}`, word].filter(Boolean).join(", ")}
+      className={`gate ${gate.state}${active ? " active" : ""}`}
+      area={{ x: 30, y: row.y - 16, width: 268, height: 37 }}
+      onSelect={() => onSelect({ kind: "gate", id: row.id })}
+    >
       {[-1, 1].map((side) => {
         const hinge = CHANNEL + side * half;
         return (
@@ -192,12 +245,12 @@ function Gate({ row, gate, active }: { row: Row; gate: GateState; active: boolea
         );
       })}
       <text x={right} y={row.y - 1} textAnchor="end" className="name">
-        {early ? "Early warning" : `Test ${row.id}`}
+        {name}
       </text>
       <text x={right} y={row.y + 14} textAnchor="end" className="amount">
         {gate.text && `${gate.text} (${gate.minimum})`}
       </text>
-      <text x={CHANNEL + half + 12} y={row.y + 5} className="note">{early && closed ? "Goes off" : early && gate.state === "open" ? "Quiet" : GATE_WORD[gate.state]}</text>
-    </g>
+      <text x={CHANNEL + half + 12} y={row.y + 5} className="note">{word}</text>
+    </Part>
   );
 }
