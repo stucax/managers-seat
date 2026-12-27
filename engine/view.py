@@ -71,6 +71,7 @@ class _Player:
     def __init__(self, before: DealState, events: QuarterEvents, result: QuarterResult, best_equity: float):
         self.before, self.events, self.result, self.best_equity = before, events, result, best_equity
         self.frames: list[dict] = []
+        self.unpaid: set[str] = set()  # those who find out at the end that nothing is left
 
     def start(self, stage: str, cash: float, text: str, detail: dict) -> None:
         self.stage, self.total, self.cash = stage, cash, cash
@@ -87,7 +88,8 @@ class _Player:
                 "why": list(v["why"]),
                 "fill": _share(v["paid"], whole),
                 "short": short and self.stage == "interest",
-                "text": f"{eur(v['paid'])} of {eur(v['due'])}" if short else eur(v["paid"]) if v["paid"] or v["due"] else "",
+                "text": f"{eur(v['paid'])} of {eur(v['due'])}" if short else eur(v["paid"]) if v["paid"] or v["due"] or v["why"] or key in self.unpaid else "",
+                "mood": self.mood(key, v, short),
                 "redirected_text": f"+ {eur(v['redirected'])} repaid" if v["redirected"] else "",
             }
         self.frames.append(
@@ -99,6 +101,15 @@ class _Player:
             }
             | extra
         )
+
+    def mood(self, key: str, v: dict, short: bool) -> str:
+        """How the figure beside a level looks: waiting, happy or worried."""
+        got = v["paid"] + v["redirected"] > 0
+        if key in self.unpaid or short and (self.stage == "interest" or self.events.liquidate):
+            return "worried"
+        if key == "equity" and v["why"] and not got:
+            return "worried"
+        return "happy" if got else "waiting"
 
     # ------------------------------------------------------------ frames
 
@@ -284,6 +295,14 @@ def _join(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def _borrowers(before: DealState, events: QuarterEvents) -> dict:
+    """One letter per loan of the original portfolio: p pays, s stopped paying, g gone (repaid or recovered)."""
+    held = {loan.id: "s" if loan.defaulted or loan.id in events.defaults else "p" for loan in before.loans}
+    each = "".join(held.get(loan.id, "g") for loan in stories.portfolio())
+    stopped = f", {each.count('s')} have stopped" if "s" in each else ""
+    return {"each": each, "text": f"{each.count('p')} borrowers are paying{stopped}"}
+
+
 def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_equity: float) -> dict:
     player = _Player(before, events, r, best_equity)
     player.start("interest", r.interest_collected, _opening_text(events, r), interest_detail(before, events, r))
@@ -308,9 +327,11 @@ def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_eq
         if stage == "principal" and player.stage == "interest":
             start_principal()
         player.payment(p) if kind == "payment" else player.test(t)
-    empty = [f"Class {c.name}" for c in r.state.params.classes if events.liquidate and _paid_back(r, c.name) <= 0]
+    empty = [c.name for c in r.state.params.classes if events.liquidate and _paid_back(r, c.name) <= 0]
     if empty:
-        player.add("kept", None, f"The cash has run out. {', '.join(empty)}, the manager and the owners get nothing more.")
+        player.unpaid = {*empty, "manager", "equity"}
+        classes = ", ".join(f"Class {name}" for name in empty)
+        player.add("kept", None, f"The cash has run out. {classes}, the manager and the owners get nothing more.")
     if r.state.principal_cash > 1:
         if player.stage == "interest":
             start_principal()
@@ -319,6 +340,7 @@ def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_eq
         "quarter": r.quarter,
         "period": "Closing" if events.liquidate else "Reinvestment" if events.reinvesting else "Repayment",
         "failed": any(not t.passed and t.name != "Reinvestment" for t in r.tests if t.stage == "interest"),
+        "borrowers": _borrowers(before, events),
         "frames": player.frames,
         "summary": _summary(events, before, r),
         "table": _table(r),

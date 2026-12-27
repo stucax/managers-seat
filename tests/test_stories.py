@@ -89,6 +89,43 @@ def test_the_crisis_ends_by_saying_who_gets_nothing():
     assert last["text"] == "The cash has run out. Class E, the manager and the owners get nothing more."
 
 
+def moods(story, quarter, frame=-1):
+    frames = [f for f in VIEWS[story]["quarters"][quarter - 1]["frames"] if f["stage"] == "interest"]
+    return {name: level["mood"] for name, level in frames[frame]["levels"].items()}
+
+
+def test_everyone_waits_and_is_then_happy_in_a_calm_quarter():
+    assert set(moods("calm", 1, 0).values()) == {"waiting"}
+    assert set(moods("calm", 1).values()) == {"happy"}
+
+
+def test_the_owners_are_worried_when_they_get_nothing():
+    assert moods("recovery", 4)["equity"] == "worried"
+    assert moods("recovery", 4)["A"] == "happy"
+    owners = [f["levels"]["equity"]["text"] for f in VIEWS["recovery"]["quarters"][3]["frames"] if f["focus"] == "equity"]
+    assert owners == ["€0"]
+
+
+def test_those_who_lose_money_at_the_end_are_worried():
+    last = VIEWS["crisis"]["quarters"][-1]["frames"][-1]["levels"]
+    assert {name for name, level in last.items() if level["mood"] == "worried"} == {"D", "E", "manager", "equity"}
+    assert [last[name]["text"] for name in ("E", "manager", "equity")] == ["€0"] * 3
+
+
+@ALL
+def test_borrowers_shown_are_the_loans_of_the_deal(story):
+    for quarter, result in zip(VIEWS[story]["quarters"], RESULTS[story], strict=True):
+        shown = quarter["borrowers"]
+        assert len(shown["each"]) == 80
+        assert shown["text"].startswith(f"{shown['each'].count('p')} ")
+
+
+def test_borrowers_stop_paying_when_the_story_says_so():
+    stopped = [q["borrowers"]["each"].count("s") for q in VIEWS["recovery"]["quarters"]]
+    assert stopped[:4] == [0, 0, 5, 7]
+    assert stopped[-1] == 0  # recovered by then
+
+
 def test_view_is_valid_json():
     json.dumps(VIEWS, allow_nan=False)
 

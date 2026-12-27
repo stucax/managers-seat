@@ -329,6 +329,121 @@ button.primary:hover:not(:disabled) {
   fill: var(--ink);
 }
 
+/* The people. Only a coin in the hand is yellow, because yellow is money. */
+.person {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.person .arm {
+  transform-origin: 0 -24px;
+  transition: transform 0.4s ease-out;
+}
+
+.person .left {
+  transform: rotate(28deg);
+}
+
+.person .right {
+  transform: rotate(-28deg);
+}
+
+.person.happy .left {
+  transform: rotate(118deg);
+}
+
+.person.happy .right {
+  transform: rotate(-118deg);
+}
+
+.person.worried .left {
+  transform: rotate(8deg);
+}
+
+.person.worried .right {
+  transform: rotate(-8deg);
+}
+
+.person .head {
+  transform-origin: 0 -26px;
+  transition: transform 0.4s ease-out;
+}
+
+.person.worried .head {
+  transform: translate(1px, 2px) rotate(14deg);
+}
+
+.person .face {
+  fill: var(--sheet);
+}
+
+.person .eye {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.person .mouth {
+  stroke-width: 1.2;
+}
+
+.person .prop {
+  fill: var(--line);
+  stroke-width: 1.2;
+}
+
+.person .coin {
+  fill: var(--money);
+  stroke-width: 1;
+  opacity: 0;
+}
+
+.person.happy .coin {
+  opacity: 1;
+}
+
+.person.happy .arm .prop {
+  opacity: 0;
+}
+
+.moving .person.happy.active {
+  animation: hop 0.45s ease-out 2;
+}
+
+@keyframes hop {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.house {
+  fill: var(--line);
+  transition: fill 0.4s;
+}
+
+.cross {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  opacity: 0;
+}
+
+.borrower.s .house {
+  fill: var(--sheet);
+  stroke: var(--line);
+}
+
+.borrower.s .cross {
+  opacity: 1;
+}
+
+.borrower.g .house {
+  fill: none;
+  stroke: var(--faint);
+  stroke-dasharray: 1.5 1.5;
+}
+
 /* Explanations */
 .explain {
   grid-area: explain;

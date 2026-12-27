@@ -29,7 +29,8 @@ def tour(story: dict) -> list[dict]:
     show(1, "Class E is the last of the lenders. It takes the most risk, so it earns the highest rate.",
          focus="E", kind="payment")
     show(1, "The owners come last of all. They keep what is left: {paid}.", focus="equity")
-    show(3, "Six months later, 5 borrowers stop paying. Less money comes in, and their loans lose value.",
+    show(3, "Six months later, 5 borrowers stop paying: the ones crossed out at the top. "
+            "Less money comes in, and their loans lose value.",
          kind="collect", stage="interest")
     show(4, "Then 2 more stop paying. There are only {per_100} of loans for every €100 of debt. "
             "That is below the safe minimum, so the gate closes.", focus="E", kind="test")

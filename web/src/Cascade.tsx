@@ -1,15 +1,19 @@
 import type { ReactNode } from "react";
 import { gateName, type Topic } from "./Explain";
-import type { Frame, GateState, Level } from "./protocol";
+import { Borrowers, Person } from "./Figures";
+import type { Frame, GateState, Level, Quarter } from "./protocol";
 
 // Drawing units. The drawing is narrow so that its text stays readable on a phone.
 const WIDTH = 480;
 const CHANNEL = 200; // centre of the main pipe
 const PIPE = 46;
 const STREAM = 38; // width of the stream when all the cash is there
-const TANK = { x: 256, width: 78, height: 44 };
+const TANK = { x: 254, width: 54, height: 44 };
+const PERSON = 328; // centre of the figure beside each tank
+const LABEL = 348;
 const RETURN = 18; // the pipe that takes redirected cash back up
-const TOP = 52;
+const FUNNEL = 78; // where the cash enters, below the borrowers
+const TOP = FUNNEL + 24;
 
 type Row = { id: string; kind: "level" | "gate"; y: number };
 
@@ -40,6 +44,7 @@ const width = (flow: number) => (flow > 0.0005 ? Math.max(3, flow * STREAM) : 0)
 type Props = {
   levels: Level[];
   frames: Frame[];
+  borrowers: Quarter["borrowers"];
   index: number;
   moving: boolean;
   detailed: boolean;
@@ -76,7 +81,7 @@ function Part(props: {
   );
 }
 
-export function Cascade({ levels, frames, index, moving, detailed, onSelect }: Props) {
+export function Cascade({ levels, frames, borrowers, index, moving, detailed, onSelect }: Props) {
   const { rows, height } = layout(levels);
   const frame = frames[index]!;
   const rowOf = (id: string | null, kind: Row["kind"]) =>
@@ -118,13 +123,19 @@ export function Cascade({ levels, frames, index, moving, detailed, onSelect }: P
         </pattern>
       </defs>
 
-      <Part label={inflow} className="" area={{ x: 70, y: 1, width: 260, height: 25 }} onSelect={() => onSelect({ kind: "inflow" })}>
-        <text x={CHANNEL} y={18} textAnchor="middle" className="inflow">
+      <Part label={borrowers.text} className="" area={{ x: 14, y: 0, width: WIDTH - 28, height: 50 }} onSelect={() => onSelect({ kind: "term", id: "default" })}>
+        <text x={WIDTH / 2} y={13} textAnchor="middle">
+          {borrowers.text}
+        </text>
+        <Borrowers each={borrowers.each} x={22} y={20} width={WIDTH - 40} />
+      </Part>
+      <Part label={inflow} className="" area={{ x: 70, y: FUNNEL - 25, width: 260, height: 24 }} onSelect={() => onSelect({ kind: "inflow" })}>
+        <text x={CHANNEL} y={FUNNEL - 9} textAnchor="middle" className="inflow">
           {inflow}
         </text>
       </Part>
-      <path d={`M${CHANNEL - 40} 28 L${CHANNEL - PIPE / 2} ${TOP - 6} M${CHANNEL + 40} 28 L${CHANNEL + PIPE / 2} ${TOP - 6}`} className="wall" />
-      <rect x={CHANNEL - STREAM / 2} y={30} width={STREAM} height={TOP - 36} className="money" />
+      <path d={`M${CHANNEL - 40} ${FUNNEL} L${CHANNEL - PIPE / 2} ${TOP - 6} M${CHANNEL + 40} ${FUNNEL} L${CHANNEL + PIPE / 2} ${TOP - 6}`} className="wall" />
+      <rect x={CHANNEL - STREAM / 2} y={FUNNEL + 2} width={STREAM} height={TOP - FUNNEL - 8} className="money" />
 
       {[-1, 1].map((side) => (
         <line
@@ -202,12 +213,13 @@ function Tank({ row, level, frame, onSelect }: { row: Row; level: Level; frame: 
       {[0.25, 0.5, 0.75].map((mark) => (
         <line key={mark} x1={TANK.x + TANK.width - 8} x2={TANK.x + TANK.width} y1={top + TANK.height * mark} y2={top + TANK.height * mark} className="mark" />
       ))}
-      <text x={TANK.x + TANK.width + 12} y={row.y - 6} className="name">{level.name}</text>
-      <text x={TANK.x + TANK.width + 12} y={row.y + 11} className={!state.text ? "note role" : state.short ? "amount short" : "amount"}>
+      <Person id={level.id} x={PERSON} y={top + TANK.height} mood={state.mood} active={active} />
+      <text x={LABEL} y={row.y - 6} className="name">{level.name}</text>
+      <text x={LABEL} y={row.y + 11} className={!state.text ? "note role" : state.short ? "amount short" : "amount"}>
         {state.text || level.role}
       </text>
       {(state.redirected_text || state.short) && (
-        <text x={TANK.x + TANK.width + 12} y={row.y + 26} className="note">
+        <text x={LABEL} y={row.y + 26} className="note">
           {state.redirected_text || "not paid in full"}
         </text>
       )}

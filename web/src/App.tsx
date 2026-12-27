@@ -288,6 +288,7 @@ function Player({ data }: { data: AppData }) {
         <Cascade
           levels={story.levels}
           frames={quarter.frames}
+          borrowers={quarter.borrowers}
           index={index}
           moving={playing}
           detailed={detailed}

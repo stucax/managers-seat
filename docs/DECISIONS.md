@@ -34,4 +34,5 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | The tour uses real moments of one story | Its figures cannot drift away from the simulation. |
 | Simple by default, with a "Show the details" switch | The first outside viewer liked the cascade but found the page hard for a beginner. Ratios, periods and the comparison are one click away for professionals. |
 | Ratios are told as "for every €100 owed" | It needs no knowledge of coverage ratios, and the exact percentages stay in the details. |
+| A small person stands by each level, and the 80 borrowers are drawn at the top | They show who is paid, who is not and who stopped paying. The engine decides their mood, so they never contradict the figures. |
 | Nothing moves while the story is paused | It is easier to read, and respects people who avoid motion. |

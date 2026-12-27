@@ -8,6 +8,7 @@ export type LevelState = {
   short: boolean;
   text: string;
   redirected_text: string;
+  mood: "waiting" | "happy" | "worried";
   why: number[]; // frames of this quarter that explain it
 };
 
@@ -45,6 +46,7 @@ export type Quarter = {
   quarter: number;
   period: string;
   failed: boolean;
+  borrowers: { each: string; text: string }; // one letter per loan: p pays, s stopped, g gone
   frames: Frame[];
   summary: string[];
   table: { label: string; value: number; text: string }[];
