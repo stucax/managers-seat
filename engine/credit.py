@@ -84,6 +84,11 @@ class Path:
     prepay_quarter: int | None
     recovery: float  # share of par received in cash, if it defaults
 
+    def alive(self, quarter: int) -> bool:
+        """Still paying after this many quarters."""
+        gone = self.default_quarter or self.prepay_quarter
+        return gone is None or gone > quarter
+
 
 # ---------------------------------------------------------------- borrowers
 
@@ -201,15 +206,35 @@ def expected_default_rate(scenario: str) -> float:
 
 # ---------------------------------------------------------------- the world
 
+# A hint is part truth, part noise.
+HINT, NOISE = 0.7, 0.714
+BAD, GOOD = -1.45, 1.9
+
+
+def _hint(x: float, noise: float) -> str:
+    sign = HINT * x + NOISE * noise
+    return "bad" if sign < BAD else "good" if sign > GOOD else ""
+
+
+@dataclass(frozen=True)
+class Future:
+    """Another way the same game could continue: everything up to `after` stays as it was."""
+
+    after: int  # quarters already played
+    number: int
+
 
 class World:
     """All that will happen, fixed by the seed and the scenario. The player never sees it whole."""
 
-    def __init__(self, seed: int, scenario: str, rho: float = RHO):
+    def __init__(self, seed: int, scenario: str, rho: float = RHO, future: "Future | None" = None):
         self.seed, self.scenario = seed, SCENARIOS[scenario]
-        self.rho = rho
+        self.rho, self.future = rho, future
         rng = random.Random(f"{seed}/economy")
         self.economy = [shift + _normal(rng) for shift in self.scenario.shift]
+        if future:
+            self.past = World(seed, scenario, rho)
+            self._redraw_economy()
         self.stress = [0.0]  # how nervous the market is after each quarter
         for m in self.economy:
             self.stress.append(0.7 * self.stress[-1] - 0.3 * m)
@@ -232,6 +257,8 @@ class World:
         own, hint, wobble = ([_normal(rng) for _ in range(QUARTERS + 1)] for _ in range(3))
         early = [rng.random() for _ in range(QUARTERS + 1)]
         severity = _normal(rng)
+        if self.future:
+            severity = self._redraw_luck(issuer, start, own, hint, wobble, early, severity)
 
         x = [math.sqrt(self.rho) * m + math.sqrt(1 - self.rho) * e for m, e in zip(self.economy, own, strict=False)]
         prepay_odds = 1 - (1 - self.scenario.prepayment) ** 0.25
@@ -252,8 +279,7 @@ class World:
         # Hints mix the coming quarter with noise. Good news is rarer.
         news = []
         for t in range(QUARTERS + 1):
-            sign = 0.7 * x[t] + 0.714 * hint[t] if t < QUARTERS else 0.0
-            news.append("bad" if sign < -1.45 else "good" if sign > 1.9 else "")
+            news.append(_hint(x[t], hint[t]) if t < QUARTERS else "")
 
         # Lower when the economy is bad. The constant makes defaults in the base scenario average 65%.
         economy = self.economy[default_quarter - 1] if default_quarter else 0.0
@@ -275,6 +301,41 @@ class World:
             start, tuple(ratings), tuple(prices), tuple(news), default_quarter, prepay_quarter, recovery,
         )
 
+    # ------------------------------------------------------------ other futures
+
+    def _redraw_economy(self) -> None:
+        """New luck from the coming quarter on. That quarter must fit the news already published."""
+        t, rng = self.future.after, random.Random(f"{self.seed}/{self.scenario.name}/{self.future}/economy")
+        published = [p.news[t] for p in self.past.paths.values() if p.start <= t and p.alive(t)]
+        grid = [self.scenario.shift[t] + n / 20 for n in range(-100, 101)]
+        pull, noise = HINT * math.sqrt(self.rho), math.sqrt(HINT**2 * (1 - self.rho) + NOISE**2)
+        weights = []
+        for m in grid:
+            low, high = NORMAL.cdf((BAD - pull * m) / noise), 1 - NORMAL.cdf((GOOD - pull * m) / noise)
+            odds = {"bad": low, "good": high, "": 1 - low - high}
+            weights.append(
+                -((m - self.scenario.shift[t]) ** 2) / 2 + sum(math.log(max(odds[n], 1e-300)) for n in published)
+            )
+        top = max(weights)
+        self.economy[t] = rng.choices(grid, [math.exp(w - top) for w in weights])[0]
+        for q in range(t + 1, QUARTERS):
+            self.economy[q] = self.scenario.shift[q] + _normal(rng)
+
+    def _redraw_luck(self, issuer: Issuer, start: int, own, hint, wobble, early, severity: float) -> float:
+        """Change the lists in place, after the quarters already played."""
+        t, rng = self.future.after, random.Random(f"{self.seed}/{self.scenario.name}/{self.future}/{issuer.id}")
+        before = self.past.paths[issuer.id]
+        told = before.news[t] if start <= t and before.alive(t) else None
+        while True:
+            own[t], hint[t] = _normal(rng), _normal(rng)
+            x = math.sqrt(self.rho) * self.economy[t] + math.sqrt(1 - self.rho) * own[t]
+            if told is None or _hint(x, hint[t]) == told:
+                break
+        for q in range(t + 1, QUARTERS + 1):
+            own[q], hint[q], wobble[q], early[q] = _normal(rng), _normal(rng), _normal(rng), rng.random()
+        known = before.default_quarter is not None and before.default_quarter <= t
+        return severity if known else _normal(rng)
+
     @staticmethod
     def _defaulted_price(recovery: float, age: int, stress: float) -> float:
         """At first the market guesses; as the cash gets closer, the price approaches it."""
@@ -285,5 +346,5 @@ class World:
 
 
 @lru_cache(maxsize=32)
-def world(seed: int, scenario: str) -> World:
-    return World(seed, scenario)
+def world(seed: int, scenario: str, future: Future | None = None) -> World:
+    return World(seed, scenario, future=future)

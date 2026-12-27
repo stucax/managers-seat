@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 
 from engine import coverage, quality
 from engine.compliance import ISSUER_LIMIT, SECTOR_LIMIT
-from engine.credit import REINVESTMENT_QUARTERS, Issuer, World, opening_book, world
+from engine.credit import REINVESTMENT_QUARTERS, Future, Issuer, World, opening_book, world
 from engine.deal import DealState, Loan, new_deal, standard_params
 from engine.settlement import settlement_for
 from engine.stories import DAYS, EURIBOR, QUARTERS, RECOVERY_LAG
@@ -50,6 +50,7 @@ class Game:
     seed: int
     scenario: str
     deal: DealState
+    future: Future | None = None  # only to study what else could have happened
 
 
 @dataclass(frozen=True)
@@ -128,7 +129,7 @@ def _offered(w: World, quarter: int) -> list[tuple[Issuer, float]]:
 
 
 def observe(game: Game) -> View:
-    w, t = world(game.seed, game.scenario), game.deal.quarter
+    w, t = world(game.seed, game.scenario, game.future), game.deal.quarter
     lines = []
     for loan in game.deal.loans:
         issuer, path = w.issuers[loan.id], w.paths[loan.id]
@@ -194,7 +195,7 @@ def _trade(game: Game, actions: Sequence[Action]) -> tuple[DealState, tuple[Trad
         raise TradeError(f"You can make at most {MAX_ACTIONS} trades in a quarter.")
     if len(set(actions)) != len(actions):
         raise TradeError("The same trade appears twice.")
-    deal, w = game.deal, world(game.seed, game.scenario)
+    deal, w = game.deal, world(game.seed, game.scenario, game.future)
     loans, cash, trades = {loan.id: loan for loan in deal.loans}, deal.principal_cash, []
 
     for action in actions:
@@ -252,7 +253,7 @@ def preview(game: Game, actions: Sequence[Action]) -> Preview:
 
 def events_of(game: Game, deal: DealState) -> QuarterEvents:
     """What the coming quarter brings to `deal`, the portfolio after the trades."""
-    w = world(game.seed, game.scenario)
+    w = world(game.seed, game.scenario, game.future)
     q = deal.quarter + 1
     paths = {loan.id: w.paths[loan.id] for loan in deal.loans}
     healthy = {loan.id for loan in deal.loans if not loan.defaulted}
