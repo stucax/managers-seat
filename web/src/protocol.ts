@@ -100,6 +100,8 @@ export type LoanRow = {
   attention: boolean;
   gain: string;
   danger: string;
+  news: "good" | "bad" | "";
+  headline: string;
   arrival?: string; // only for loans on offer
 };
 
@@ -116,6 +118,7 @@ export type Screen = {
   can_buy: boolean;
   meters: Meter[];
   news: { tone: "good" | "bad"; text: string }[];
+  news_guide: string;
   loans: LoanRow[];
   offers: LoanRow[];
   levels: Level[];

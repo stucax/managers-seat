@@ -93,6 +93,54 @@ export const GLOSSARY = {
     why: "A deal may hold only a few. Above the limit, they count at their lower market price.",
     example: "With a limit of 7.5%, the part above it counts at 75 instead of 100.",
   },
+  safety: {
+    name: "Safety margin",
+    what: "How much value the loans can lose before a safety check fails and a gate closes.",
+    why: "When a gate closes, cash that was going to the owners and the last classes repays Class A instead.",
+    example: "With a margin of €10m, two lost loans of €5m would use it up if nothing were recovered.",
+  },
+  value: {
+    name: "What the owners have",
+    what: "The cash the owners have already received, plus what they would get if every loan were sold today and all the lenders repaid.",
+    why: "This is your score. The game ends well for the owners if it finishes above what they invested.",
+    example: "They received €12m and a sale today would leave €28m: they have €40m, against €38m invested.",
+  },
+  cash: {
+    name: "Cash to invest",
+    what: "Money from loans that were repaid or sold, waiting to buy new loans.",
+    why: "It earns nothing while it waits, but the interest owed to the lenders keeps running.",
+    example: "€5m lent at 6% earns about €75k a quarter. As cash, it earns nothing.",
+  },
+  risk: {
+    name: "Risk",
+    what: "How likely a company is to stop paying, from 1 dot (low) to 5 dots (very high). It comes from its rating, such as BB or B-.",
+    why: "Riskier companies usually pay more interest. You choose how much danger that extra money is worth.",
+    example: "In this game, a company with 5 dots is about 20 times more likely to stop paying in a quarter than one with 3.",
+  },
+  pays: {
+    name: "What a loan pays",
+    what: "The interest rate for a whole year: Euribor plus the margin agreed with the company.",
+    why: "Interest is what pays the lenders, and then the owners.",
+    example: "A €5m loan at 6% brings in about €75k every quarter.",
+  },
+  price: {
+    name: "Price",
+    what: "What a loan costs today for every €100 that the company owes.",
+    why: "A low price means buyers are worried. You may be getting a bargain, or a loan about to fail.",
+    example: "At €96, you pay €4.8m for a €5m loan. If the company repays it all, you gain €200k.",
+  },
+  news: {
+    name: "News",
+    what: "Headlines about one company. They hint at the coming quarter, but they do not tell you for sure.",
+    why: "Selling at every bad headline is expensive. Ignoring them all is dangerous. Look at the risk as well.",
+    example: "Bad news about a company with 1 dot is rarely serious. With 5 dots, it deserves attention.",
+  },
+  losses: {
+    name: "Losses to expect",
+    what: "What loans like yours lose in an average year, judging only by their risk.",
+    why: "It lets you compare the extra interest of a risky loan with the money it may lose.",
+    example: "A change from €2.0m to €1.9m means your loans became a little safer.",
+  },
 } satisfies Record<string, Term>;
 
 export type TermId = keyof typeof GLOSSARY;

@@ -80,6 +80,30 @@ export function ExplainPanel({ topic, back, onBack, onClose, frame, quarter, lev
   );
 }
 
+/** A term on its own, with what it means in the game today. */
+export function TermPanel({ term, today, onClose }: { term: TermId; today?: string; onClose: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [term]);
+  return (
+    <aside className="panel term" aria-label="Explanation" onKeyDown={(event) => event.key === "Escape" && onClose()}>
+      <div className="panel-bar">
+        <h2 ref={heading} tabIndex={-1}>
+          {GLOSSARY[term].name}
+        </h2>
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <Definition id={term} />
+      {today && (
+        <p className="today">
+          <strong>In this game</strong> {today}
+        </p>
+      )}
+    </aside>
+  );
+}
+
 function titleOf(topic: Topic, levels: Level[], detailed: boolean): string {
   if (topic.kind === "term") return GLOSSARY[topic.id].name;
   if (topic.kind === "inflow") return "Cash coming in";

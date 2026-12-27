@@ -7,7 +7,8 @@ import type { LevelState } from "./protocol";
 export function Person({ id, x, y, mood, active }: { id: string; x: number; y: number; mood: LevelState["mood"]; active: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`} aria-hidden="true">
-      <g className={`person ${mood}${active ? " active" : ""}`}>
+      <g className={`person who-${id} ${mood}${active ? " active" : ""}`}>
+        <path d="M-3.5 -25 h7 l2.5 13 h-12 z" className="shirt" />
         <path d="M-5 0 L0 -13 L5 0 M0 -13 V-26" />
         <line x1="0" y1="-24" x2="0" y2="-13" className="arm left" />
         <g className="arm right">
