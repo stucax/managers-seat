@@ -51,4 +51,8 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | The preview shows the losses to expect | Without it, selling a fragile loan looked worse on every line. |
 | Colours were added, each with one meaning: yellow is money, green is good, red is danger | The grey version felt heavy to beginners. Words always repeat the colour, for those who cannot tell colours apart. |
 | News became headlines about each company, instead of "Bad rumours" | A concrete event is easier to understand and remember. The help says how often news is right. |
+| The automatic manager was chosen by playing 250 games per scenario | It was the best of 9 strategies in 31%, 30% and 20% of the games, so it is a fair opponent that can be beaten. |
+| Decisions are measured by replaying the game without each one | It is the only honest answer to "what did this cost me?", because the events stay the same. |
+| The report also shows the best decision | A report with only the worst mistake discourages beginners. |
+| The game lives in the address of the page | It can be shared without a server or accounts, and reloading does not lose the game. The engine checks everything in it, because anyone can edit a link. |
 | An isometric look will be tested in one scene after the game works | The game changes the screen, so a scene built earlier would have to be redone. |

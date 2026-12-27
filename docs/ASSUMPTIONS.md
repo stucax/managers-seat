@@ -91,3 +91,12 @@ Also:
 - News mixes the coming quarter with noise: useful, but often wrong. In normal times, about 1 in 8 high-risk companies with bad news stops paying in the next quarter, and fewer than 1 in 100 without it.
 - Headlines are invented. They give words to the hint and carry no extra information.
 - A loan bought and lost in the same quarter pays no interest and no compensation.
+
+The final report:
+
+- **The automatic manager** sees only what the player sees. It sells CCC loans with bad news, sells B- loans with bad news if a trade is left, and buys the offers without bad news that pay most after expected losses. It is a reasonable opponent, not the best possible one.
+- **The effect of a decision** is the cash the owners received, less what they would have received in the same game without that one trade. Later decisions stay when the rules still allow them. If the deal lasts longer without the trade, nothing more is done in the extra quarters.
+- These effects do not add up to the total result, because trades affect each other. The timing of the cash is ignored.
+- A decision is shown only when its effect is at least EUR 50,000.
+- **The cost of slow deliveries** is the interest missed before each loan arrived, less the compensation. It counts the whole wait, also the normal one, and is measured for the deal: the owners bear most of it, but not always all.
+- The comparison looks first at whether the lenders were all repaid, and then at the owners' return.
