@@ -63,3 +63,7 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | The limits were calibrated with 250 games per scenario and 9 strategies | Each limit refuses some purchases, and no strategy was the best in more than 32% of the games. |
 | Links of the first version no longer open | The new rules would make old games play out differently, so they show a clear message instead of a wrong result. |
 | A check repaired exactly to its minimum now shows as open | The engine already treated it as passed, but the screen said "Gate closed". The new tests compare the two views and found it. |
+| Three short decisions were added to the first screen of the game | A full game takes about 10 minutes. Someone with two minutes can still face a real dilemma of a manager and learn its market name. |
+| Each decision shows 1,000 possible futures instead of one | One outcome teaches the wrong lesson. A good decision can go badly, and a poor one can go well. |
+| The situations were chosen so that each choice wins in at least a quarter of the futures | With an obvious answer there is nothing to weigh. A test keeps this true. |
+| The results are calculated offline and saved in a file | 6,000 games are too slow for a browser. Tests repeat part of them and compare every text, so the file cannot go out of date unnoticed. |

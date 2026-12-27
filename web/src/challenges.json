@@ -1,0 +1,455 @@
+{
+ "futures": "1,000",
+ "challenges": [
+  {
+   "id": "gate",
+   "when": "Normal times, quarter 3 of 12",
+   "title": "Sell now, or wait?",
+   "teaser": "A company is in trouble and a gate is close to shutting. Do you take the loss?",
+   "situation": [
+    "The loans can lose only €3.24m more before a gate closes. If it closes, cash meant for your owners goes to Class A instead.",
+    "One of your loans worries you. Fenlune Freight is rated CCC, the weakest group, and today's news is bad: “Loses a contract with an online shop”.",
+    "You lent €5.00m. A buyer offers €80.07 for every €100."
+   ],
+   "choices": [
+    {
+     "label": "Sell the loan",
+     "short": "Selling",
+     "gain": "You get €4.00m now. If the company fails later, it is no longer your problem.",
+     "danger": "You lose €997k for certain, and only €2.25m is left before the gate closes."
+    },
+    {
+     "label": "Wait",
+     "short": "Waiting",
+     "gain": "The loan keeps paying €92k a quarter, and may recover.",
+     "danger": "If the company fails, you lose about €1.75m, and much of the margin goes at once."
+    }
+   ],
+   "lesson": {
+    "name": "Burning par",
+    "what": "Professionals call this “burning par”: selling below €100 makes the loss final. Until then, a CCC loan within the 7.5% limit still counts at its full €100 in the safety checks. So the check gets worse when you sell, not when the company gets into trouble.",
+    "weigh": [
+     "A sure loss against a possible one. If a failure costs 35 of every 100, losing 20 today only pays off when the odds of failing are above about 57%.",
+     "How close the gate is. With little margin left, one failure can cut the owners' income.",
+     "What the cash will do next. Sold loans only help if the money is put back to work."
+    ]
+   },
+   "result": {
+    "headline": [
+     "In 47 of every 100 futures, selling left the owners with more.",
+     "In 50, it was waiting."
+    ],
+    "average": "On average, waiting left the owners with €213k more (give or take €97k).",
+    "luck": "Whatever you chose, the other choice did better in at least 47 of every 100 futures. A sensible decision can still go badly, and a poor one can go well.",
+    "bands": [
+     {
+      "side": 0,
+      "text": "more than €3m",
+      "share": 0.022,
+      "value": "2"
+     },
+     {
+      "side": 0,
+      "text": "€2m to €3m",
+      "share": 0.034,
+      "value": "3"
+     },
+     {
+      "side": 0,
+      "text": "€1m to €2m",
+      "share": 0.142,
+      "value": "14"
+     },
+     {
+      "side": 0,
+      "text": "up to €1m",
+      "share": 0.274,
+      "value": "27"
+     },
+     {
+      "side": null,
+      "text": "about the same",
+      "share": 0.028,
+      "value": "3"
+     },
+     {
+      "side": 1,
+      "text": "up to €1m",
+      "share": 0.169,
+      "value": "17"
+     },
+     {
+      "side": 1,
+      "text": "€1m to €2m",
+      "share": 0.228,
+      "value": "23"
+     },
+     {
+      "side": 1,
+      "text": "€2m to €3m",
+      "share": 0.066,
+      "value": "7"
+     },
+     {
+      "side": 1,
+      "text": "more than €3m",
+      "share": 0.037,
+      "value": "4"
+     }
+    ],
+    "table": [
+     {
+      "name": "Owners receive, on average",
+      "values": [
+       "€26.33m",
+       "€26.54m"
+      ]
+     },
+     {
+      "name": "In the 10 worst of every 100, less than",
+      "values": [
+       "€15.78m",
+       "€16.23m"
+      ]
+     },
+     {
+      "name": "A gate closes in the next quarter",
+      "values": [
+       "11 in 100",
+       "19 in 100"
+      ]
+     },
+     {
+      "name": "Some lenders lose money",
+      "values": [
+       "1 in 100",
+       "2 in 100"
+      ]
+     }
+    ],
+    "sample": [
+     [
+      25132134,
+      36288497,
+      27402343,
+      20106520,
+      28229700,
+      12202239,
+      23260319,
+      35088355
+     ],
+     [
+      24595786,
+      36213091,
+      28943945,
+      18759124,
+      29906539,
+      13358841,
+      22608589,
+      33385310
+     ]
+    ]
+   }
+  },
+  {
+   "id": "cheap",
+   "when": "Recession, quarter 3 of 12",
+   "title": "A bargain, or a trap?",
+   "teaser": "One loan is cheap because buyers are afraid. The other is safe and dull. You can pay for one.",
+   "situation": [
+    "You have €10.27m in cash, enough for one loan of €7.50m. Two are for sale.",
+    "Brenbrix Stores is rated CCC, the weakest group. Its price is €81.81 for every €100, and it pays 7.25% a year.",
+    "Velmarra Care is rated B+, fairly safe. Its price is €97.57, and it pays 5.00%."
+   ],
+   "choices": [
+    {
+     "label": "Buy the cheap one, Brenbrix Stores",
+     "short": "The cheap loan",
+     "gain": "If it is repaid in full, you gain €1.36m, and it pays more interest until then.",
+     "danger": "About 17% of companies with this rating fail within a year."
+    },
+    {
+     "label": "Buy the safe one, Velmarra Care",
+     "short": "The safe loan",
+     "gain": "With this rating, less than 1% of companies fail within a year.",
+     "danger": "It pays €43k less every quarter, and there is little to gain on the price."
+    }
+   ],
+   "lesson": {
+    "name": "Building par",
+    "what": "Professionals call this “building par”. You pay €81.81, but the safety checks count the loan at €100. The safety margin grows by €1.36m on the first day, against €182k with the safe loan, although the fund became riskier. That is why the rules limit it: a loan bought below €80 counts only at the price paid, and CCC loans above 7.5% count at market price.",
+    "weigh": [
+     "Why it is cheap. The low price is mostly pay for the risk. It is a real bargain only if the company is safer than other buyers think.",
+     "Whether a better safety check means a better fund. Here it does not: the check improves and the risk grows.",
+     "How much room is left for CCC loans. If others are downgraded later, this one takes up their space."
+    ]
+   },
+   "result": {
+    "headline": [
+     "In 54 of every 100 futures, the cheap loan left the owners with more.",
+     "In 42, it was the safe loan."
+    ],
+    "average": "On average, the cheap loan left the owners with €149k more (give or take €122k).",
+    "luck": "Whatever you chose, the other choice did better in at least 42 of every 100 futures. A sensible decision can still go badly, and a poor one can go well.",
+    "bands": [
+     {
+      "side": 0,
+      "text": "more than €3m",
+      "share": 0.051,
+      "value": "5"
+     },
+     {
+      "side": 0,
+      "text": "€2m to €3m",
+      "share": 0.082,
+      "value": "8"
+     },
+     {
+      "side": 0,
+      "text": "€1m to €2m",
+      "share": 0.197,
+      "value": "20"
+     },
+     {
+      "side": 0,
+      "text": "up to €1m",
+      "share": 0.213,
+      "value": "21"
+     },
+     {
+      "side": null,
+      "text": "about the same",
+      "share": 0.037,
+      "value": "4"
+     },
+     {
+      "side": 1,
+      "text": "up to €1m",
+      "share": 0.183,
+      "value": "18"
+     },
+     {
+      "side": 1,
+      "text": "€1m to €2m",
+      "share": 0.104,
+      "value": "10"
+     },
+     {
+      "side": 1,
+      "text": "€2m to €3m",
+      "share": 0.079,
+      "value": "8"
+     },
+     {
+      "side": 1,
+      "text": "more than €3m",
+      "share": 0.054,
+      "value": "5"
+     }
+    ],
+    "table": [
+     {
+      "name": "Owners receive, on average",
+      "values": [
+       "€35.10m",
+       "€34.95m"
+      ]
+     },
+     {
+      "name": "In the 10 worst of every 100, less than",
+      "values": [
+       "€14.29m",
+       "€14.81m"
+      ]
+     },
+     {
+      "name": "A gate closes before the end",
+      "values": [
+       "40 in 100",
+       "39 in 100"
+      ]
+     },
+     {
+      "name": "Some lenders lose money",
+      "values": [
+       "5 in 100",
+       "5 in 100"
+      ]
+     }
+    ],
+    "sample": [
+     [
+      40151538,
+      13252838,
+      30175081,
+      49328934,
+      49909526,
+      54567030,
+      26118715,
+      39532810
+     ],
+     [
+      41505018,
+      15339226,
+      27992777,
+      46314286,
+      48866351,
+      54118299,
+      27606498,
+      38286827
+     ]
+    ]
+   }
+  },
+  {
+   "id": "wait",
+   "when": "Normal times, quarter 2 of 12",
+   "title": "More interest, or sooner?",
+   "teaser": "Two similar loans at the same price. One pays more, but may take weeks to become yours.",
+   "situation": [
+    "You have €13.81m in cash and may buy one of two loans. Both are rated B-, and both cost €100.90 for every €100.",
+    "Zanvix Foods pays 7.50% a year. The seller is a fund, and the checks on the new lender are not finished. It may arrive late.",
+    "Fengard Freight pays 7.00%. The seller is a bank and the paperwork is ready."
+   ],
+   "choices": [
+    {
+     "label": "Buy the one that pays more, Zanvix Foods",
+     "short": "The slower loan",
+     "gain": "It pays €9k more every quarter, once it arrives.",
+     "danger": "Until then it earns nothing for you, and you do not know how long it will take."
+    },
+    {
+     "label": "Buy the one that arrives sooner, Fengard Freight",
+     "short": "The quicker loan",
+     "gain": "It should start paying you in about two weeks.",
+     "danger": "It pays a little less, every quarter, for as long as you hold it."
+    }
+   ],
+   "lesson": {
+    "name": "Settlement and delayed compensation",
+    "what": "The time between the trade and the delivery is called “settlement”. The slower loan took 34 days and the quicker one 8. Waiting cost €30k against €12k. It would have been more without “delayed compensation”: after the target date, 10 business days for a healthy loan, the buyer receives the interest and pays the cost of the money.",
+    "weigh": [
+     "How long the extra interest takes to pay for the wait. Here, about 2 quarters.",
+     "How many trades are like this. One slow loan costs little. Dozens a year are a real cost for the owners.",
+     "The company matters more than the calendar. Whether each one keeps paying explains most of the difference between these futures."
+    ]
+   },
+   "result": {
+    "headline": [
+     "In 52 of every 100 futures, the slower loan left the owners with more.",
+     "In 41, it was the quicker loan."
+    ],
+    "average": "On average, the two choices ended level: the difference is too small to tell apart from luck.",
+    "luck": "Whatever you chose, the other choice did better in at least 41 of every 100 futures. A sensible decision can still go badly, and a poor one can go well.",
+    "bands": [
+     {
+      "side": 0,
+      "text": "more than €3m",
+      "share": 0.025,
+      "value": "2"
+     },
+     {
+      "side": 0,
+      "text": "€2m to €3m",
+      "share": 0.026,
+      "value": "3"
+     },
+     {
+      "side": 0,
+      "text": "€1m to €2m",
+      "share": 0.06,
+      "value": "6"
+     },
+     {
+      "side": 0,
+      "text": "up to €1m",
+      "share": 0.409,
+      "value": "41"
+     },
+     {
+      "side": null,
+      "text": "about the same",
+      "share": 0.07,
+      "value": "7"
+     },
+     {
+      "side": 1,
+      "text": "up to €1m",
+      "share": 0.281,
+      "value": "28"
+     },
+     {
+      "side": 1,
+      "text": "€1m to €2m",
+      "share": 0.069,
+      "value": "7"
+     },
+     {
+      "side": 1,
+      "text": "€2m to €3m",
+      "share": 0.024,
+      "value": "2"
+     },
+     {
+      "side": 1,
+      "text": "more than €3m",
+      "share": 0.036,
+      "value": "4"
+     }
+    ],
+    "table": [
+     {
+      "name": "Owners receive, on average",
+      "values": [
+       "€46.48m",
+       "€46.51m"
+      ]
+     },
+     {
+      "name": "In the 10 worst of every 100, less than",
+      "values": [
+       "€35.00m",
+       "€35.13m"
+      ]
+     },
+     {
+      "name": "A gate closes before the end",
+      "values": [
+       "6 in 100",
+       "6 in 100"
+      ]
+     },
+     {
+      "name": "Some lenders lose money",
+      "values": [
+       "0 in 100",
+       "0 in 100"
+      ]
+     }
+    ],
+    "sample": [
+     [
+      55814263,
+      40918875,
+      48916050,
+      55113160,
+      45788992,
+      51002760,
+      45271978,
+      51322702
+     ],
+     [
+      55530331,
+      41071653,
+      49060740,
+      55035234,
+      45614042,
+      48728373,
+      46426730,
+      51271607
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ChallengeList, ChallengePage, challengeInHash } from "./Challenge";
 import { Desk } from "./Desk";
 import { fromHash, remember } from "./link";
 import { Payout } from "./Payout";
@@ -20,6 +21,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
   const [phase, setPhase] = useState<"decide" | "payout" | "end">("decide");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [challenge, setChallenge] = useState(() => challengeInHash(location.hash));
   const [opened, setOpened] = useState(false);
   const [pro, changeView] = useStored("managers-seat-pro");
   const top = useRef<HTMLDivElement>(null);
@@ -59,6 +61,10 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
     remember(null);
   }
 
+  if (challenge) {
+    return <ChallengePage key={challenge} id={challenge} onOpen={setChallenge} onLeave={() => setChallenge(null)} />;
+  }
+
   if (!game || !screen) {
     return (
       <main className="start">
@@ -93,6 +99,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
+        <ChallengeList onOpen={setChallenge} />
       </main>
     );
   }

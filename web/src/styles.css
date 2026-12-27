@@ -1412,6 +1412,194 @@ select {
   }
 }
 
+/* The short decisions */
+.short {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--faint);
+}
+
+.short h3,
+.challenge h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  border: 0;
+  border-top: 5px solid var(--accent);
+}
+
+.card:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.card strong {
+  font-size: 1.1rem;
+}
+
+.card span {
+  font-size: 0.95rem;
+}
+
+.challenge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  max-width: 48rem;
+}
+
+.challenge header,
+.challenge section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.challenge h2 {
+  font-size: 1.7rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.challenge h2:focus,
+.challenge h3:focus {
+  outline: none;
+}
+
+.challenge h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.challenge .points {
+  margin: 0;
+}
+
+.challenge table {
+  background: var(--sheet);
+}
+
+.challenge th,
+.challenge td {
+  padding: 0.5rem 0.6rem;
+}
+
+.option {
+  display: grid;
+  align-content: start;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.5rem;
+  padding: 0.9rem 1.1rem 1.1rem;
+  background: var(--sheet);
+  border-top: 5px solid var(--line);
+}
+
+.option dl {
+  margin: 0;
+}
+
+.option.chosen {
+  background: var(--accent-soft);
+  border-top-color: var(--accent);
+}
+
+.yours {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Two sides of one scale: blue for the first choice, orange for the second, grey between. */
+.futures {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  background: var(--sheet);
+}
+
+.futures ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.futures li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 1.6rem;
+}
+
+.futures .range {
+  font-size: 0.95rem;
+  text-align: right;
+}
+
+.futures .track {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-right: 3.5rem;
+}
+
+.futures .fill {
+  height: 1.1rem;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: #8a979d;
+}
+
+.futures .fill.s0 {
+  background: #2468a8;
+}
+
+.futures .fill.s1 {
+  background: #cc5a1c;
+}
+
+.futures .count {
+  margin-right: -3.5rem;
+  min-width: 3.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.futures .side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+  font-weight: 600;
+}
+
+.futures .side::before {
+  content: "";
+  width: 0.8rem;
+  height: 0.8rem;
+  background: #2468a8;
+}
+
+.futures .side.s1::before {
+  background: #cc5a1c;
+}
+
 /* Who invests */
 .investors {
   display: grid;

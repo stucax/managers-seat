@@ -107,3 +107,11 @@ The final report:
 - A decision is shown only when its effect is at least EUR 50,000.
 - **The cost of slow deliveries** is the interest missed before each loan arrived, less the compensation. It counts the whole wait, also the normal one, and is measured for the deal: the owners bear most of it, but not always all.
 - The comparison looks first at whether the lenders were all repaid, and then at the owners' return.
+
+The short decisions:
+
+- **Possible futures.** Each future keeps the past, today's prices and the news already published. The luck from the coming quarter on is drawn again, in a way that agrees with that news: a company with bad news stays more likely to fail. A loan that has already defaulted keeps its recovery.
+- Both choices face the same 1,000 futures, and the automatic manager plays the rest of the game in both. The result therefore measures the choice together with that manager's later decisions.
+- Two futures count as level when the owners receive within EUR 50,000 of each other. The timing of the cash is ignored.
+- "Give or take" is a 95% margin of error for the average. It covers the luck of the draw, not the simplifications of the model.
+- The three situations were picked by hand from a search of many games, because both choices win often there. They are not typical moments, and their percentages say nothing about how often a sale or a cheap loan pays off in general.
