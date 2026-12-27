@@ -37,7 +37,7 @@ STORIES = (
     ),
     Story(
         "recovery",
-        "A test fails, then recovers",
+        "Trouble, then recovery",
         "Seven borrowers stop paying. Watch the owners lose their income, and get it back.",
         sale_price=0.98,
         defaults={3: range(70, 75), 4: range(75, 77)},

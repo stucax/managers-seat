@@ -28,10 +28,10 @@ export const GLOSSARY = {
     example: "A loan of €100 at 5% a year brings in about €1.25 each quarter.",
   },
   principal: {
-    name: "Loan principal",
+    name: "Loan money, or principal",
     what: "The amount lent, not the interest on it. It comes back when a loan is repaid, sold or partly recovered.",
     why: "It follows its own route, because it is the investors' capital and not income.",
-    example: "A company repays its €5m loan early: that €5m is principal.",
+    example: "A company repays its €5m loan early: that €5m is loan money, not interest.",
   },
   Reinvestment: {
     name: "Reinvestment period",

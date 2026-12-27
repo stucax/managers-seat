@@ -32,4 +32,6 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | Yellow is used only for money | The eye follows the cash without a legend. |
 | Tests recalculate every formula shown in the "Why?" panel | An explanation cannot disagree with the value it explains. |
 | The tour uses real moments of one story | Its figures cannot drift away from the simulation. |
+| Simple by default, with a "Show the details" switch | The first outside viewer liked the cascade but found the page hard for a beginner. Ratios, periods and the comparison are one click away for professionals. |
+| Ratios are told as "for every €100 owed" | It needs no knowledge of coverage ratios, and the exact percentages stay in the details. |
 | Nothing moves while the story is paused | It is easier to read, and respects people who avoid motion. |

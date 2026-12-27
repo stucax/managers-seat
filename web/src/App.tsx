@@ -78,6 +78,7 @@ function Player({ data }: { data: AppData }) {
   const [welcome, setWelcome] = useState(firstVisit);
   const [tourStep, setTourStep] = useState<number | null>(null);
   const [marks, setMarks] = useState(true);
+  const [detailed, setDetailed] = useState(false);
   const [topics, setTopics] = useState<Topic[]>([]);
   const opener = useRef<Element | null>(null);
 
@@ -88,6 +89,7 @@ function Player({ data }: { data: AppData }) {
   const ended = tour ? tourStep === data.tour.length - 1 : index === quarter.frames.length - 1;
   const lastQuarter = quarterIndex === story.quarters.length - 1;
   const text = tour ? tour.text : frame.text;
+  const guided = welcome || tour !== null; // show only the story and the drawing
 
   useEffect(() => {
     if (!playing) return;
@@ -152,6 +154,19 @@ function Player({ data }: { data: AppData }) {
     setTopics(inside ? [...topics, topic] : [topic]);
   }
 
+  // On a phone the drawing is taller than the screen: follow the cash down it.
+  useEffect(() => {
+    const now = document.querySelector(".now")!;
+    if ((!playing && !tour) || getComputedStyle(now).position !== "sticky") return;
+    const part = document.querySelector(".tank.active, .gate.active") ?? document.querySelector(".cascade .part");
+    if (!part) return;
+    const box = part.getBoundingClientRect();
+    const top = now.getBoundingClientRect().height;
+    if (box.top > now.getBoundingClientRect().bottom && box.bottom < innerHeight - 24) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollBy({ top: box.top + box.height / 2 - (top + innerHeight) / 2, behavior: calm ? "auto" : "smooth" });
+  }, [playing, storyId, quarterIndex, index, tourStep]);
+
   // On a phone the panel is a sheet over the drawing: keep the chosen part above it.
   useEffect(() => {
     const panel = document.querySelector(".panel");
@@ -179,7 +194,10 @@ function Player({ data }: { data: AppData }) {
         {welcome ? (
           <section className="now" aria-label="Welcome">
             <p className="when">First time here?</p>
-            <p className="sentence">See how a CLO works in 90 seconds. No finance knowledge needed.</p>
+            <p className="sentence">
+              Many people lend money together. Who gets paid first, and who loses if things go
+              wrong? See it in 90 seconds.
+            </p>
             <div className="controls">
               <button type="button" className="primary" onClick={startTour}>
                 Start the tour
@@ -198,9 +216,13 @@ function Player({ data }: { data: AppData }) {
                 </>
               ) : (
                 <>
-                  Quarter {quarter.quarter} of {story.quarters.length} · {quarter.period}{" "}
-                  <HelpMark term={quarter.period as TermId} /> ·{" "}
-                  {frame.stage === "interest" ? "Interest" : "Loan principal"}{" "}
+                  Quarter {quarter.quarter} of {story.quarters.length} ·{" "}
+                  {detailed && (
+                    <>
+                      {quarter.period} <HelpMark term={quarter.period as TermId} /> ·{" "}
+                    </>
+                  )}
+                  {frame.stage === "interest" ? "Interest" : "Loan money"}{" "}
                   <HelpMark term={frame.stage} />
                 </>
               )}
@@ -256,9 +278,10 @@ function Player({ data }: { data: AppData }) {
               frame={frame}
               quarter={quarter}
               levels={story.levels}
+              detailed={detailed}
             />
           ) : (
-            <p className="key">Select anything in the drawing to see where its value comes from.</p>
+            !guided && <p className="key">Select anything in the drawing to see what it is and how it was worked out.</p>
           )}
         </div>
 
@@ -267,13 +290,15 @@ function Player({ data }: { data: AppData }) {
           frames={quarter.frames}
           index={index}
           moving={playing}
+          detailed={detailed}
           onSelect={openTopic}
         />
 
+        {!guided && (
         <section className="after" aria-label="This quarter and the others">
-          <div className="summary" data-shown={ended && !tour}>
+          <div className="summary" data-shown={ended}>
             <h2>This quarter</h2>
-            {ended && !tour ? (
+            {ended ? (
               quarter.summary.map((line) => <p key={line}>{line}</p>)
             ) : (
               <p>The summary appears once the cash has been paid out.</p>
@@ -286,7 +311,7 @@ function Player({ data }: { data: AppData }) {
                 key={q.quarter}
                 type="button"
                 aria-current={i === quarterIndex ? "step" : undefined}
-                aria-label={`Quarter ${q.quarter}${q.failed ? ", a test fails" : ""}`}
+                aria-label={`Quarter ${q.quarter}${q.failed ? ", a safety check fails" : ""}`}
                 className={q.failed ? "failed" : undefined}
                 onClick={() => go(i)}
               >
@@ -295,11 +320,14 @@ function Player({ data }: { data: AppData }) {
             ))}
           </nav>
           <p className="key">
-            A striped quarter is one where a test fails. <HelpMark term="oc" />
+            A striped quarter is one where a safety check fails.{" "}
+            <HelpMark term="oc" />
           </p>
-          <Compare key={story.id} quarters={story.quarters} current={quarterIndex} />
+          {detailed && <Compare key={story.id} quarters={story.quarters} current={quarterIndex} />}
         </section>
+        )}
 
+        {!guided && (
         <section className="stories-area" aria-label="Stories and help">
           <fieldset className="stories">
             <legend>Choose a story</legend>
@@ -322,6 +350,9 @@ function Player({ data }: { data: AppData }) {
             ))}
           </fieldset>
           <div className="extras">
+            <button type="button" aria-pressed={detailed} onClick={() => setDetailed(!detailed)}>
+              {detailed ? "Hide the details" : "Show the details"}
+            </button>
             <button type="button" onClick={startTour}>
               Guided tour
             </button>
@@ -341,6 +372,7 @@ function Player({ data }: { data: AppData }) {
             </dl>
           </details>
         </section>
+        )}
       </main>
     </HelpContext>
   );

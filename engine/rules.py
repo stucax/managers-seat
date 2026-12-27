@@ -17,12 +17,12 @@ RULES = {
         "amount of the loans × (Euribor, at least 0% + average margin) × days / 360",
     ),
     "collect_principal": Rule(
-        "Loan principal",
-        "This is money lent, not interest: loans repaid, recovered or sold, and cash set aside earlier.",
+        "Loan money (principal)",
+        "This is the money that was lent, not the interest on it: loans repaid, recovered or sold, and cash set aside earlier.",
         "sum of the amounts below",
     ),
     "oc_test": Rule(
-        "Coverage test",
+        "Safety check (coverage test)",
         "A health check. The loans must be worth clearly more than the debt (OC), and the interest coming in "
         "must be clearly more than the interest due (IC). If either falls below its minimum, the gate closes.",
         "OC = N / D. IC = interest left after costs / interest due. Both must reach their minimum.",

@@ -73,6 +73,21 @@ def test_the_comparison_shows_the_owners_losing_their_income():
     assert rows(4)["Paid to the owners"] == "€0"
 
 
+JARGON = re.compile(r"\b(OC|IC|par|principal|tranche|cure|amorti\w+|reinvest\w*|ratio|trigger|default\w*)\b", re.I)
+
+
+def test_sentences_use_everyday_words():
+    texts = [f["text"] for _, _, f in FRAMES] + [step["text"] for step in DATA["tour"]]
+    texts += [line for s in DATA["stories"] for q in s["quarters"] for line in q["summary"]]
+    texts += [s["plain"] for s in DATA["stories"]]
+    assert [t for t in texts if JARGON.search(t)] == []
+
+
+def test_every_level_says_its_role_in_a_few_words():
+    for level in STORIES["calm"]["levels"]:
+        assert 0 < len(level["role"]) <= 22  # it has to fit in the drawing
+
+
 # ---------------------------------------------------------------- tour
 
 

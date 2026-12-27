@@ -15,6 +15,7 @@ export type GateState = {
   state: "waiting" | "open" | "closed" | "cured";
   text: string;
   minimum: string;
+  per_100: string;
   why: number[];
 };
 
@@ -49,7 +50,7 @@ export type Quarter = {
   table: { label: string; value: number; text: string }[];
 };
 
-export type Level = { id: string; name: string; plain: string };
+export type Level = { id: string; name: string; plain: string; role: string };
 
 export type Story = {
   id: string;

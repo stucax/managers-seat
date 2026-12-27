@@ -2,6 +2,14 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from "re
 import { GLOSSARY, TERM_IN_LABEL, type TermId } from "./glossary";
 import type { Frame, Level, Quarter } from "./protocol";
 
+/** The checks in the order the cash meets them. */
+const CHECKS = ["A/B", "C", "D", "E"];
+
+export function gateName(id: string, detailed: boolean): string {
+  if (id === "Reinvestment") return "Early warning";
+  return detailed ? `Test ${id}` : `Safety check ${CHECKS.indexOf(id) + 1}`;
+}
+
 export type Topic =
   | { kind: "term"; id: TermId }
   | { kind: "level" | "gate"; id: string }
@@ -36,9 +44,10 @@ type Props = {
   frame: Frame;
   quarter: Quarter;
   levels: Level[];
+  detailed: boolean;
 };
 
-export function ExplainPanel({ topic, back, onBack, onClose, frame, quarter, levels }: Props) {
+export function ExplainPanel({ topic, back, onBack, onClose, frame, quarter, levels, detailed }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const key = topic.kind === "inflow" ? "inflow" : `${topic.kind}:${topic.id}`;
   useEffect(() => heading.current?.focus({ preventScroll: true }), [key]);
@@ -51,7 +60,7 @@ export function ExplainPanel({ topic, back, onBack, onClose, frame, quarter, lev
     >
       <div className="panel-bar">
         <h2 ref={heading} tabIndex={-1}>
-          {titleOf(topic, levels)}
+          {titleOf(topic, levels, detailed)}
         </h2>
         {back && (
           <button type="button" onClick={onBack}>
@@ -71,10 +80,10 @@ export function ExplainPanel({ topic, back, onBack, onClose, frame, quarter, lev
   );
 }
 
-function titleOf(topic: Topic, levels: Level[]): string {
+function titleOf(topic: Topic, levels: Level[], detailed: boolean): string {
   if (topic.kind === "term") return GLOSSARY[topic.id].name;
   if (topic.kind === "inflow") return "Cash coming in";
-  if (topic.kind === "gate") return topic.id === "Reinvestment" ? "Early warning" : `Test ${topic.id}`;
+  if (topic.kind === "gate") return gateName(topic.id, detailed);
   return levels.find((level) => level.id === topic.id)!.name;
 }
 
@@ -96,7 +105,7 @@ function Why({ topic, frame, quarter, levels }: { topic: Topic; frame: Frame; qu
   let intro: ReactNode = null;
   let used: number[] = [];
   let empty = "";
-  const cash = frame.stage === "interest" ? "interest" : "loan principal";
+  const cash = frame.stage === "interest" ? "interest" : "loan money";
   // Is there more to come in this part of the quarter?
   const more = quarter.frames.slice(quarter.frames.indexOf(frame) + 1).some((f) => f.stage === frame.stage);
   if (topic.kind === "level") {
@@ -115,8 +124,8 @@ function Why({ topic, frame, quarter, levels }: { topic: Topic; frame: Frame; qu
   } else if (topic.kind === "gate") {
     used = frame.gates[topic.id]!.why;
     empty = more
-      ? "This test has not been run yet. Play the quarter, or go forward."
-      : `This test was not needed for the ${cash} this quarter.`;
+      ? "This check has not been made yet. Play the quarter, or go forward."
+      : `This check was not needed for the ${cash} this quarter.`;
   } else {
     used = [quarter.frames.findIndex((f) => f.stage === frame.stage)];
   }

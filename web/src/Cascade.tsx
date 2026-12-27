@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Topic } from "./Explain";
+import { gateName, type Topic } from "./Explain";
 import type { Frame, GateState, Level } from "./protocol";
 
 // Drawing units. The drawing is narrow so that its text stays readable on a phone.
@@ -42,6 +42,7 @@ type Props = {
   frames: Frame[];
   index: number;
   moving: boolean;
+  detailed: boolean;
   onSelect: (topic: Topic) => void;
 };
 
@@ -75,7 +76,7 @@ function Part(props: {
   );
 }
 
-export function Cascade({ levels, frames, index, moving, onSelect }: Props) {
+export function Cascade({ levels, frames, index, moving, detailed, onSelect }: Props) {
   const { rows, height } = layout(levels);
   const frame = frames[index]!;
   const rowOf = (id: string | null, kind: Row["kind"]) =>
@@ -105,7 +106,7 @@ export function Cascade({ levels, frames, index, moving, onSelect }: Props) {
     flow = after[i] ?? flow;
     return segment;
   });
-  const inflow = `${frame.stage === "interest" ? "Interest" : "Loan principal"}: ${frames.find((f) => f.stage === frame.stage)!.cash_text} comes in`;
+  const inflow = `${frame.stage === "interest" ? "Interest" : "Loan money"}: ${frames.find((f) => f.stage === frame.stage)!.cash_text} comes in`;
   const aRow = rows[rowOf("A", "level")]!;
 
   return (
@@ -157,7 +158,7 @@ export function Cascade({ levels, frames, index, moving, onSelect }: Props) {
         row.kind === "level" ? (
           <Tank key={row.id} row={row} level={levels.find((l) => l.id === row.id)!} frame={frame} onSelect={onSelect} />
         ) : (
-          <Gate key={`gate-${row.id}`} row={row} gate={frame.gates[row.id]!} active={frame.focus === row.id && frame.kind === "test"} onSelect={onSelect} />
+          <Gate key={`gate-${row.id}`} row={row} gate={frame.gates[row.id]!} active={frame.focus === row.id && frame.kind === "test"} detailed={detailed} onSelect={onSelect} />
         ),
       )}
 
@@ -202,8 +203,8 @@ function Tank({ row, level, frame, onSelect }: { row: Row; level: Level; frame: 
         <line key={mark} x1={TANK.x + TANK.width - 8} x2={TANK.x + TANK.width} y1={top + TANK.height * mark} y2={top + TANK.height * mark} className="mark" />
       ))}
       <text x={TANK.x + TANK.width + 12} y={row.y - 6} className="name">{level.name}</text>
-      <text x={TANK.x + TANK.width + 12} y={row.y + 11} className={state.short ? "amount short" : "amount"}>
-        {state.text}
+      <text x={TANK.x + TANK.width + 12} y={row.y + 11} className={!state.text ? "note role" : state.short ? "amount short" : "amount"}>
+        {state.text || level.role}
       </text>
       {(state.redirected_text || state.short) && (
         <text x={TANK.x + TANK.width + 12} y={row.y + 26} className="note">
@@ -216,12 +217,12 @@ function Tank({ row, level, frame, onSelect }: { row: Row; level: Level; frame: 
 
 const GATE_WORD = { waiting: "", open: "Open", closed: "Closed", cured: "Reopened" };
 
-function Gate({ row, gate, active, onSelect }: { row: Row; gate: GateState; active: boolean; onSelect: Props["onSelect"] }) {
+function Gate({ row, gate, active, detailed, onSelect }: { row: Row; gate: GateState; active: boolean; detailed: boolean; onSelect: Props["onSelect"] }) {
   const closed = gate.state === "closed";
   const early = row.id === "Reinvestment";
   const half = PIPE / 2;
   const right = CHANNEL - half - 14;
-  const name = early ? "Early warning" : `Test ${row.id}`;
+  const name = gateName(row.id, detailed);
   const word = early && closed ? "Goes off" : early && gate.state === "open" ? "Quiet" : GATE_WORD[gate.state];
   return (
     <Part
@@ -248,7 +249,7 @@ function Gate({ row, gate, active, onSelect }: { row: Row; gate: GateState; acti
         {name}
       </text>
       <text x={right} y={row.y + 14} textAnchor="end" className="amount">
-        {gate.text && `${gate.text} (${gate.minimum})`}
+        {detailed && gate.text && `${gate.text} (${gate.minimum})`}
       </text>
       <text x={CHANNEL + half + 12} y={row.y + 5} className="note">{word}</text>
     </Part>

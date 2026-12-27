@@ -11,14 +11,15 @@ from engine.tour import tour
 from engine.waterfall import CoverageResult, Payment, QuarterEvents, QuarterResult
 
 LEVELS = (
-    ("costs", "Running costs", "Administration and the first part of the manager's fee"),
-    ("A", "Class A", "Lowest risk, lowest return"),
-    ("B", "Class B", "Paid right after Class A"),
-    ("C", "Class C", "Can be made to wait for its interest"),
-    ("D", "Class D", "Can be made to wait for its interest"),
-    ("E", "Class E", "Highest risk of the lenders"),
-    ("manager", "Manager", "The larger part of its fee, paid late"),
-    ("equity", "Owners", "They get whatever is left"),
+    # id, name, what it is, its role in a few words for the drawing
+    ("costs", "Running costs", "Administration and the first part of the manager's fee", "Keep the deal going"),
+    ("A", "Class A", "Lowest risk, lowest return", "First in the queue"),
+    ("B", "Class B", "Paid right after Class A", "Second in the queue"),
+    ("C", "Class C", "Can be made to wait for its interest", "Third in the queue"),
+    ("D", "Class D", "Can be made to wait for its interest", "Fourth in the queue"),
+    ("E", "Class E", "Highest risk of the lenders", "Last of the lenders"),
+    ("manager", "Manager", "The larger part of its fee, paid late", "Chooses the loans"),
+    ("equity", "Owners", "They get whatever is left", "Keep what is left"),
 )
 GATES = ("A/B", "C", "D", "E", "Reinvestment")
 LEVEL_OF = {
@@ -29,9 +30,9 @@ LEVEL_OF = {
 }
 WHO = {
     "service_providers": "the companies that run the deal",
-    "manager_senior": "the manager, as the first part of its fee",
-    "manager_sub": "the manager, as the larger part of its fee",
-    "manager_incentive": "the manager, as a share of the extra profit",
+    "manager_senior": "the manager (the first part of its fee)",
+    "manager_sub": "the manager (the larger part of its fee)",
+    "manager_incentive": "the manager (a share of the extra profit)",
     "equity": "the owners",
 }
 
@@ -51,6 +52,11 @@ def pct(ratio: float) -> str:
     return f"{ratio * 100:.1f}%"
 
 
+def per_100(ratio: float) -> str:
+    """A ratio in everyday words: the loans there are for every €100 of debt."""
+    return f"€{ratio * 100:.2f}"
+
+
 def _share(part: float, whole: float) -> float:
     return min(1.0, max(0.0, part / whole)) if whole > 0 else 0.0
 
@@ -68,8 +74,8 @@ class _Player:
 
     def start(self, stage: str, cash: float, text: str, detail: dict) -> None:
         self.stage, self.total, self.cash = stage, cash, cash
-        self.level = {key: {"paid": 0.0, "due": 0.0, "redirected": 0.0, "why": []} for key, _, _ in LEVELS}
-        self.gates = {name: {"state": "waiting", "text": "", "minimum": "", "why": []} for name in GATES}
+        self.level = {key: {"paid": 0.0, "due": 0.0, "redirected": 0.0, "why": []} for key, *_ in LEVELS}
+        self.gates = {name: {"state": "waiting", "text": "", "minimum": "", "per_100": "", "why": []} for name in GATES}
         self.add("collect", None, text, detail=detail)
 
     def add(self, kind: str, focus: str | None, text: str, **extra) -> None:
@@ -118,7 +124,7 @@ class _Player:
             self.redirected += p.amount
             if self.redirected >= self.current.cure_due - 1:
                 self.gates[self.current.name]["state"] = "cured"
-                text += " The test is fixed and the gate reopens."
+                text += " The deal is safe again and the gate reopens."
         self.add(
             "payment", focus, text, amount=p.amount, diverted=diverted,
             detail=payment_detail(p),
@@ -130,7 +136,7 @@ class _Player:
         if p.rule == "cure_from_interest":
             return f"The gate is closed. {paid} meant for the lower levels repays {to} instead."
         if p.rule == "cure_from_principal":
-            return f"{paid} of loan principal repays {to}."
+            return f"{paid} of loan money repays {to}."
         if p.rule == "reinvestment":
             return f"{paid} stays in the deal to buy more loans, instead of going to the owners."
         if p.rule == "principal":
@@ -155,6 +161,7 @@ class _Player:
             "state": "open" if t.passed else "closed",
             "text": pct(t.oc_ratio) if t.oc_ratio else "no debt",
             "minimum": f"min {pct(t.oc_trigger)}",
+            "per_100": per_100(t.oc_ratio) if t.oc_ratio else "",
             "why": [len(self.frames)],
         }
         self.add(
@@ -164,11 +171,14 @@ class _Player:
 
     def test_text(self, t: CoverageResult) -> str:
         if t.oc_ratio is None:
-            return "These classes have been repaid, so there is nothing left to test."
+            return "These classes have been repaid, so there is nothing left to check."
         if t.stage == "principal":
-            return "Interest alone did not fix this test, so loan principal is used as well."
+            return "Interest alone was not enough to reopen this gate, so loan money is used as well."
         who = {"A/B": "Classes A and B", "C": "Classes A to C", "D": "Classes A to D"}.get(t.name, "all the lenders")
-        fact = f"The loans are worth {pct(t.oc_ratio)} of what {who} are owed. The minimum is {pct(t.oc_trigger)}"
+        fact = (
+            f"For every €100 owed to {who}, there are {per_100(t.oc_ratio)} of loans. "
+            f"The safe minimum is {per_100(t.oc_trigger)}"
+        )
         if t.name == "Reinvestment":
             return f"{fact}, so an early warning goes off." if not t.passed else f"{fact}: no early warning."
         if t.passed:
@@ -191,7 +201,7 @@ def _principal_text(events: QuarterEvents, before: DealState, r: QuarterResult) 
     if r.sale_proceeds:
         return f"The deal ends. The remaining loans are sold for {eur(r.sale_proceeds)}."
     if events.prepayments:
-        return f"Borrowers also repay {_loans(len(events.prepayments))} in full. That cash runs down its own waterfall."
+        return f"Borrowers also repay {_loans(len(events.prepayments))} in full. That loan money goes down the same pipe, separately."
     if events.recoveries:
         return f"{eur(r.principal_collected)} is recovered from loans that stopped paying earlier."
     if r.state.principal_cash > before.principal_cash:
@@ -235,13 +245,13 @@ def _summary(events: QuarterEvents, before: DealState, r: QuarterResult) -> list
         ]
         last = "; ".join(lost) + "." if lost else "Every lender was repaid in full."
     elif hard:
-        last = f"{'One test' if len(hard) == 1 else f'{len(hard)} tests'} failed, so cash was sent up to Class A."
+        last = f"{'One safety check' if len(hard) == 1 else f'{len(hard)} safety checks'} failed, so cash was sent up to Class A."
         if waiting:
             last += f" {'Class' if len(waiting) == 1 else 'Classes'} {_join(waiting)} must wait for their interest."
     elif failed:
         last = "The early warning kept part of the owners' cash in the deal."
     else:
-        last = "Every test passed, and nobody missed a payment."
+        last = "Every safety check passed, and nobody missed a payment."
     return [changed, received, last]
 
 
@@ -254,9 +264,9 @@ def _table(r: QuarterResult) -> list[dict]:
 
     rows = [
         ("Interest from the loans", r.interest_collected),
-        ("Loan principal received", r.principal_collected + r.sale_proceeds),
+        ("Loan money received", r.principal_collected + r.sale_proceeds),
         *((f"Interest paid to Class {n}", paid(n, "interest", "shortfall", "deferred_interest")) for n in names),
-        ("Redirected by failed tests", sum(paid(n, "cure_from_interest", "cure_from_principal") for n in names)),
+        ("Redirected by failed checks", sum(paid(n, "cure_from_interest", "cure_from_principal") for n in names)),
         ("Paid to the manager", sum(_paid(r, to) for to in WHO if to.startswith("manager"))),
         ("Paid to the owners", _paid(r, "equity")),
         *(
@@ -327,7 +337,7 @@ def story_view(story: Story) -> dict:
         "id": story.id,
         "title": story.title,
         "plain": story.plain,
-        "levels": [{"id": key, "name": name, "plain": plain} for key, name, plain in LEVELS],
+        "levels": [{"id": key, "name": name, "plain": plain, "role": role} for key, name, plain, role in LEVELS],
         "quarters": quarters,
     }
 
