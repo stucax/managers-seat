@@ -3,12 +3,11 @@
 The interface shows these values as they are. It does no arithmetic of its own.
 """
 
-from dataclasses import asdict
-
 from engine import stories
 from engine.deal import DealState
-from engine.rules import RULES
+from engine.explain import interest_detail, payment_detail, principal_detail, test_detail
 from engine.stories import Story
+from engine.tour import tour
 from engine.waterfall import CoverageResult, Payment, QuarterEvents, QuarterResult
 
 LEVELS = (
@@ -67,11 +66,11 @@ class _Player:
         self.before, self.events, self.result, self.best_equity = before, events, result, best_equity
         self.frames: list[dict] = []
 
-    def start(self, stage: str, cash: float, text: str) -> None:
+    def start(self, stage: str, cash: float, text: str, detail: dict) -> None:
         self.stage, self.total, self.cash = stage, cash, cash
-        self.level = {key: {"paid": 0.0, "due": 0.0, "redirected": 0.0} for key, _, _ in LEVELS}
-        self.gates = {name: {"state": "waiting", "text": "", "minimum": ""} for name in GATES}
-        self.add("collect", None, text)
+        self.level = {key: {"paid": 0.0, "due": 0.0, "redirected": 0.0, "why": []} for key, _, _ in LEVELS}
+        self.gates = {name: {"state": "waiting", "text": "", "minimum": "", "why": []} for name in GATES}
+        self.add("collect", None, text, detail=detail)
 
     def add(self, kind: str, focus: str | None, text: str, **extra) -> None:
         levels = {}
@@ -79,6 +78,7 @@ class _Player:
             whole = self.best_equity if key == "equity" else v["due"]
             short = key != "equity" and v["due"] - v["paid"] > 1
             levels[key] = v | {
+                "why": list(v["why"]),
                 "fill": _share(v["paid"], whole),
                 "short": short and self.stage == "interest",
                 "text": f"{eur(v['paid'])} of {eur(v['due'])}" if short else eur(v["paid"]) if v["paid"] or v["due"] else "",
@@ -88,8 +88,8 @@ class _Player:
             {
                 "kind": kind, "stage": self.stage, "focus": focus, "text": text,
                 "cash": self.cash, "cash_text": eur(self.cash), "flow": _share(self.cash, self.total),
-                "levels": levels, "gates": {name: dict(gate) for name, gate in self.gates.items()},
-                "amount": 0.0, "diverted": False, "test": None, "rule": None, "inputs": {},
+                "levels": levels, "gates": {name: gate | {"why": list(gate["why"])} for name, gate in self.gates.items()},
+                "amount": 0.0, "amount_text": eur(extra.get("amount", 0.0)), "diverted": False, "detail": None,
             }
             | extra
         )
@@ -102,9 +102,11 @@ class _Player:
         key = LEVEL_OF.get(p.destination, p.destination)
         if key == "principal_cash":
             focus = "Reinvestment"
+            self.gates[focus]["why"].append(len(self.frames))
         else:
             focus = key
             box = self.level[key]
+            box["why"].append(len(self.frames))
             if diverted and self.stage == "interest":
                 box["redirected"] += p.amount
             else:
@@ -119,7 +121,7 @@ class _Player:
                 text += " The test is fixed and the gate reopens."
         self.add(
             "payment", focus, text, amount=p.amount, diverted=diverted,
-            rule=p.rule, inputs=dict(p.inputs),
+            detail=payment_detail(p),
         )
 
     def payment_text(self, p: Payment) -> str:
@@ -128,7 +130,7 @@ class _Player:
         if p.rule == "cure_from_interest":
             return f"The gate is closed. {paid} meant for the lower levels repays {to} instead."
         if p.rule == "cure_from_principal":
-            return f"{paid} from repaid loans goes to {to}."
+            return f"{paid} of loan principal repays {to}."
         if p.rule == "reinvestment":
             return f"{paid} stays in the deal to buy more loans, instead of going to the owners."
         if p.rule == "principal":
@@ -153,17 +155,18 @@ class _Player:
             "state": "open" if t.passed else "closed",
             "text": pct(t.oc_ratio) if t.oc_ratio else "no debt",
             "minimum": f"min {pct(t.oc_trigger)}",
+            "why": [len(self.frames)],
         }
         self.add(
             "test", t.name, self.test_text(t),
-            test=asdict(t),
+            detail=test_detail(t, self.result.adjusted_par),
         )
 
     def test_text(self, t: CoverageResult) -> str:
         if t.oc_ratio is None:
             return "These classes have been repaid, so there is nothing left to test."
         if t.stage == "principal":
-            return "Interest alone did not fix this test, so cash from repaid loans is used as well."
+            return "Interest alone did not fix this test, so loan principal is used as well."
         who = {"A/B": "Classes A and B", "C": "Classes A to C", "D": "Classes A to D"}.get(t.name, "all the lenders")
         fact = f"The loans are worth {pct(t.oc_ratio)} of what {who} are owed. The minimum is {pct(t.oc_trigger)}"
         if t.name == "Reinvestment":
@@ -242,13 +245,43 @@ def _summary(events: QuarterEvents, before: DealState, r: QuarterResult) -> list
     return [changed, received, last]
 
 
+def _table(r: QuarterResult) -> list[dict]:
+    """The figures used to compare two quarters."""
+    names = [c.name for c in r.state.params.classes]
+
+    def paid(name: str, *rules: str) -> float:
+        return sum(p.amount for p in r.payments if p.destination == name and p.rule in rules)
+
+    rows = [
+        ("Interest from the loans", r.interest_collected),
+        ("Loan principal received", r.principal_collected + r.sale_proceeds),
+        *((f"Interest paid to Class {n}", paid(n, "interest", "shortfall", "deferred_interest")) for n in names),
+        ("Redirected by failed tests", sum(paid(n, "cure_from_interest", "cure_from_principal") for n in names)),
+        ("Paid to the manager", sum(_paid(r, to) for to in WHO if to.startswith("manager"))),
+        ("Paid to the owners", _paid(r, "equity")),
+        *(
+            (f"Still owed to Class {n}", b + d)
+            for n, b, d in zip(names, r.state.balances, r.state.deferred, strict=True)
+        ),
+    ]
+    last = next(t for t in r.tests if t.name == "E" and t.stage == "interest")
+    return [{"label": label, "value": value, "text": eur(value)} for label, value in rows] + [
+        {"label": "Loans compared with all the debt", "value": last.oc_ratio or 0.0, "text": pct(last.oc_ratio or 0.0)}
+    ]
+
+
 def _join(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
 def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_equity: float) -> dict:
     player = _Player(before, events, r, best_equity)
-    player.start("interest", r.interest_collected, _opening_text(events, r))
+    player.start("interest", r.interest_collected, _opening_text(events, r), interest_detail(before, events, r))
+
+    def start_principal() -> None:
+        cash = sum(q.amount for q in r.payments if q.source != "interest") + r.state.principal_cash
+        player.start("principal", cash, _principal_text(events, before, r), principal_detail(before, events, r, cash))
+
     for kind, i in r.log:
         if kind == "payment":
             p = r.payments[i]
@@ -263,15 +296,14 @@ def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_eq
             if stage == "principal" and t.cure_paid <= 0:
                 continue  # no cash to redirect
         if stage == "principal" and player.stage == "interest":
-            cash = sum(q.amount for q in r.payments if q.source != "interest") + r.state.principal_cash
-            player.start("principal", cash, _principal_text(events, before, r))
+            start_principal()
         player.payment(p) if kind == "payment" else player.test(t)
     empty = [f"Class {c.name}" for c in r.state.params.classes if events.liquidate and _paid_back(r, c.name) <= 0]
     if empty:
         player.add("kept", None, f"The cash has run out. {', '.join(empty)}, the manager and the owners get nothing more.")
     if r.state.principal_cash > 1:
         if player.stage == "interest":
-            player.start("principal", r.state.principal_cash, _principal_text(events, before, r))
+            start_principal()
         player.add("kept", None, f"{eur(r.state.principal_cash)} is kept in the deal, ready to buy new loans.")
     return {
         "quarter": r.quarter,
@@ -279,6 +311,7 @@ def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_eq
         "failed": any(not t.passed and t.name != "Reinvestment" for t in r.tests if t.stage == "interest"),
         "frames": player.frames,
         "summary": _summary(events, before, r),
+        "table": _table(r),
     }
 
 
@@ -300,7 +333,5 @@ def story_view(story: Story) -> dict:
 
 
 def app_data() -> dict:
-    return {
-        "stories": [story_view(story) for story in stories.STORIES],
-        "rules": {key: asdict(rule) for key, rule in RULES.items()},
-    }
+    views = [story_view(story) for story in stories.STORIES]
+    return {"stories": views, "tour": tour(next(v for v in views if v["id"] == "recovery"))}
