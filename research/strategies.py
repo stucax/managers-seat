@@ -8,8 +8,9 @@ from collections.abc import Callable
 from statistics import mean, median
 
 from engine.credit import RATINGS, SCENARIOS, expected_default_rate
-from engine.game import Action, Buy, Game, Sell, TradeError, View, new_game, observe, preview, step
+from engine.game import Action, Buy, Sell, View, new_game, observe, step
 from engine.metrics import irr
+from engine.policy import allowed, manager
 
 Policy = Callable[[View], list[Action]]
 RANK = {r: n for n, r in enumerate(RATINGS)}
@@ -57,22 +58,8 @@ def gamble(view: View) -> list[Action]:
 
 POLICIES: dict[str, Policy] = {
     f.__name__: f
-    for f in (nothing, buy_safest, buy_cheapest, buy_highest_margin, sell_all_bad_news, sell_weakest, selective, gamble)
+    for f in (nothing, buy_safest, buy_cheapest, buy_highest_margin, sell_all_bad_news, sell_weakest, selective, gamble, manager)
 }
-
-
-def allowed(game: Game, wanted: list[Action]) -> list[Action]:
-    """Keep the trades that the rules accept, in order."""
-    actions: list[Action] = []
-    for action in wanted:
-        if len(actions) == 3:
-            break
-        try:
-            preview(game, [*actions, action])
-            actions.append(action)
-        except TradeError:
-            pass
-    return actions
 
 
 def play(seed: int, scenario: str, policy: Policy) -> dict:
