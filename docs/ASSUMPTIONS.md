@@ -30,20 +30,31 @@ Accepted on 2026-12-27. They complete [SPEC.md](../SPEC.md) where it is silent o
 9. **Rounding.** Nothing is rounded during the calculation. "To the cent" means a tolerance of EUR 0.005 in comparisons.
 10. **Default or sale during a quarter.** A loan that defaults pays no interest for that quarter. When a loan is sold, the buyer pays the accrued interest.
 
+## Rules chosen by Claude
+
+The author asked Claude to choose the remaining CLO rules. They have not been reviewed by a CLO professional.
+
+11. **CCC excess and haircuts.** The CCC loans with the lowest market price count as the excess. A loan caught by several haircuts takes the lowest value, once.
+12. **Unsettled purchases.** The loan counts in adjusted par and the cash committed to pay for it is deducted, so nothing is counted twice.
+13. **12% IRR hurdle.** Effective annual rate, Act/365, measured on the amount invested in the subordinated notes.
+
+Added while building the hand-built case:
+
+- A test at its trigger passes, with a tolerance of 0.000000001.
+- Class C interest missed in the quarter is part of the debt in that quarter's Class C test.
+- Prepayments arrive on the last day of the quarter, so the loan pays its full interest.
+- Principal cash earns no interest.
+- An unpaid subordinated management fee is carried forward without interest and paid with the next fee.
+- At the end, defaulted loans still held are sold at market price.
+
 ## Open questions
 
-These rules are not decided yet. Nothing in the engine may depend on them until the author decides.
-
-### Before Phase 1
-
-11. Which CCC loans count as the excess, and how overlapping haircuts combine.
-12. How unsettled purchases count in adjusted par.
-13. Compounding and day count of the 12% IRR hurdle.
+Nothing in the engine may depend on these until they are decided.
 
 ### Before Phase 3
 
 14. Whether the scenarios may lose their effect as asset correlation approaches zero.
 15. Whether the 65% recovery is an average over the factor or over realised defaults.
-16. Treatment of defaults whose recovery falls after the final quarter.
+16. How market prices of defaulted loans move over time.
 17. Whether to include loans maturing during the session.
 18. Settlement targets, delayed compensation and trade dates within a quarter.

@@ -44,6 +44,15 @@ Um percurso guiado de 90 segundos: um trimestre normal, um default, um teste que
 ### 2.5 Aspeto
 Sóbrio e com personalidade, longe do dashboard genérico. A Cascade é a protagonista. Em desktop tudo funciona; em telemóvel funcionam pelo menos o percurso guiado e a Cascade. Respeita `prefers-reduced-motion` e nunca comunica estado só pela cor.
 
+### 2.6 Ajuda em cada momento
+A app tem de servir a quem nunca viu um CLO por dentro.
+- **What is happening:** uma frase simples, sempre visível, sobre o passo que está a decorrer e a razão.
+- **Botão `?`** junto de cada termo técnico: o que é, porque importa e um exemplo curto.
+- **Antes de decidir:** cada ação do jogador explica o que pode ganhar e o que arrisca.
+- **Depois de cada trimestre:** um resumo de três frases sobre o que mudou, quem recebeu e quem perdeu.
+- A ajuda pode ser escondida, funciona com teclado e em telemóvel, e nunca tapa os números que explica.
+- Os valores citados na ajuda vêm do motor. A ajuda é texto escrito, não um chatbot.
+
 ## 3. O negócio modelado
 
 Números ilustrativos em milhões de euros. O dia zero fecha: 400 de financiamento = 396 em loans (400 de par comprados a 99) + 4 de custos iniciais.
@@ -131,7 +140,7 @@ result = step(state, actions)   # novo estado, pagamentos, testes, eventos
 
 ## 5. Como se prova que está certo
 
-**Caso à mão.** Antes da Fase 1, o autor constrói em Excel um CLO mínimo: 3 classes, 4 trimestres, um default e um teste que falha. O motor tem de o reproduzir ao cêntimo. O Excel fica no repositório.
+**Caso à mão.** Antes da Fase 1, o Claude Code constrói em Excel um CLO mínimo: 3 classes, 4 trimestres, um default e um teste que falha. O motor tem de o reproduzir ao cêntimo. O Excel fica no repositório. Como o mesmo autor faz o Excel e o motor, um erro de interpretação pode repetir-se nos dois; por isso, o motor tem também de reproduzir os valores do primeiro trimestre abaixo, e a revisão por um profissional na Fase 5 é indispensável.
 
 **Valores do primeiro trimestre**, com 91 dias, Euribor de 2%, sem defaults e todos os loans liquidados:
 

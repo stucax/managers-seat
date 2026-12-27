@@ -34,9 +34,9 @@ Não acrescentes dependências sem explicar porquê e pedir confirmação.
 - Não avances de fase sem cumprir o critério de saída.
 - Escreve primeiro o teste de cada regra financeira, depois a regra.
 - Nunca mudes um valor esperado num teste só para ele passar. Explica a divergência e pergunta.
-- Se uma regra de mercado for ambígua, não inventes: apresenta as opções e pergunta. O autor trabalha com loans sindicados e decide.
+- Se uma regra de um CLO for ambígua, escolhe a prática de mercado mais simples, regista-a em `docs/ASSUMPTIONS.md` como decisão do Claude e explica-a em linguagem simples. Pergunta ao autor só o que for simples ou depender da opinião dele.
 - Commits pequenos, com mensagem em inglês.
-- No fim de cada fase, faz ao autor 5 perguntas de entrevista sobre o que foi construído, uma de cada vez, e corrige as respostas com franqueza. Regista em `docs/DECISIONS.md` as decisões tomadas e o motivo, pelas palavras do autor.
+- No fim de cada fase, regista em `docs/DECISIONS.md` as decisões tomadas e o motivo, e explica ao autor em linguagem simples o que foi construído. As perguntas de entrevista só se fazem se o autor as pedir.
 
 ## Limites
 
