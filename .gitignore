@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.hypothesis/
+node_modules/
+web/dist/
+*.tsbuildinfo
+.pyodide-cache/
+.claude/settings.local.json
+.env
+~$*

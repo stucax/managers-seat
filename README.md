@@ -1,0 +1,33 @@
+# The Manager's Seat
+
+An interactive simulator of a European CLO. You sit in the manager's chair, make decisions about a loan portfolio and watch every euro flow down the payment waterfall.
+
+**Status:** Phase 0, project foundations. The financial engine is not built yet.
+
+> Educational project. All data is synthetic, and all issuers, managers and banks are fictional. This is not investment advice.
+
+## How it works
+
+One Python engine holds all the financial logic. It runs in the browser through Pyodide, inside a Web Worker, so the site needs no server. The interface only displays what the engine returns.
+
+## Development
+
+You need [uv](https://docs.astral.sh/uv/) and Node.js 26.
+
+```sh
+uv sync                 # install Python dependencies
+uv run pytest           # test the engine
+cd web
+npm ci                  # install web dependencies
+npm run dev             # run the app locally
+npm run parity          # check that Python and Pyodide agree
+npm run build           # build the static site
+```
+
+Every push to `main` runs the tests and, if they pass, publishes the site to GitHub Pages.
+
+## Documentation
+
+- [SPEC.md](SPEC.md): full specification (in Portuguese)
+- [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md): financial simplifications
+- [docs/DECISIONS.md](docs/DECISIONS.md): decisions and their reasons
