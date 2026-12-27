@@ -67,6 +67,8 @@ class QuarterResult:
     adjusted_par: AdjustedPar
     tests: tuple[CoverageResult, ...]
     payments: tuple[Payment, ...]
+    # What happened, in order: ("payment" or "test", position in the tuple above).
+    log: tuple[tuple[str, int], ...]
 
     def to_dict(self) -> dict:
         return asdict(self) | {"adjusted_par": asdict(self.adjusted_par) | {"total": self.adjusted_par.total}}
@@ -99,6 +101,7 @@ class _Quarter:
         self.equity_flows = list(state.equity_flows)
         self.payments: list[Payment] = []
         self.tests: list[CoverageResult] = []
+        self.log: list[tuple[str, int]] = []
 
     # ------------------------------------------------------------ loans
 
@@ -144,6 +147,7 @@ class _Quarter:
         amount = min(due, cash.left)
         available = cash.left
         cash.left -= amount
+        self.log.append(("payment", len(self.payments)))
         self.payments.append(
             Payment(cash.source, step, to, due, amount, rule, {**inputs, "cash_available": available})
         )
@@ -207,6 +211,8 @@ class _Quarter:
             ic_need = coverage.ic_cure(self.ic_available, note.ic_trigger, claims)
         need = max(oc_need, ic_need)
 
+        # Logged before the cash it redirects.
+        self.log.append(("test", len(self.tests)))
         paid = 0.0
         if need > 0:
             paid = self.repay(
@@ -296,6 +302,7 @@ class _Quarter:
         n, debt, trigger = self.n, sum(self.balances) + sum(self.deferred), self.params.reinvestment_trigger
         passed = coverage.passes(n, debt, trigger)
         need = 0.0 if passed else coverage.reinvestment_need(n, debt, trigger)
+        self.log.append(("test", len(self.tests)))
         if need > 0:
             limit = self.params.reinvestment_cap * cash.left
             self.reinvested = self.pay(
@@ -388,6 +395,7 @@ class _Quarter:
             adjusted_par=par,
             tests=tuple(self.tests),
             payments=tuple(self.payments),
+            log=tuple(self.log),
         )
 
     def settle_default(self, cash: _Cash) -> None:

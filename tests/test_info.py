@@ -4,7 +4,7 @@ import numpy as np
 from hypothesis import given
 from hypothesis import strategies as st
 
-from engine import engine_info
+from engine.info import engine_info
 
 seeds = st.integers(min_value=0, max_value=2**32 - 1)
 

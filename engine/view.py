@@ -1,0 +1,306 @@
+"""Turns quarter results into frames the app can play.
+
+The interface shows these values as they are. It does no arithmetic of its own.
+"""
+
+from dataclasses import asdict
+
+from engine import stories
+from engine.deal import DealState
+from engine.rules import RULES
+from engine.stories import Story
+from engine.waterfall import CoverageResult, Payment, QuarterEvents, QuarterResult
+
+LEVELS = (
+    ("costs", "Running costs", "Administration and the first part of the manager's fee"),
+    ("A", "Class A", "Lowest risk, lowest return"),
+    ("B", "Class B", "Paid right after Class A"),
+    ("C", "Class C", "Can be made to wait for its interest"),
+    ("D", "Class D", "Can be made to wait for its interest"),
+    ("E", "Class E", "Highest risk of the lenders"),
+    ("manager", "Manager", "The larger part of its fee, paid late"),
+    ("equity", "Owners", "They get whatever is left"),
+)
+GATES = ("A/B", "C", "D", "E", "Reinvestment")
+LEVEL_OF = {
+    "service_providers": "costs",
+    "manager_senior": "costs",
+    "manager_sub": "manager",
+    "manager_incentive": "manager",
+}
+WHO = {
+    "service_providers": "the companies that run the deal",
+    "manager_senior": "the manager, as the first part of its fee",
+    "manager_sub": "the manager, as the larger part of its fee",
+    "manager_incentive": "the manager, as a share of the extra profit",
+    "equity": "the owners",
+}
+
+
+def eur(amount: float) -> str:
+    """Short and readable: €5.81m, €248.0m, €51k."""
+    if amount >= 99_995_000:
+        return f"€{amount / 1e6:.1f}m"
+    if amount >= 999_500:
+        return f"€{amount / 1e6:.2f}m"
+    if amount >= 1_000:
+        return f"€{amount / 1e3:.0f}k"
+    return f"€{amount:.0f}"
+
+
+def pct(ratio: float) -> str:
+    return f"{ratio * 100:.1f}%"
+
+
+def _share(part: float, whole: float) -> float:
+    return min(1.0, max(0.0, part / whole)) if whole > 0 else 0.0
+
+
+def _loans(count: int) -> str:
+    return "1 loan" if count == 1 else f"{count} loans"
+
+
+class _Player:
+    """Builds the frames of one quarter, keeping the picture up to date at each one."""
+
+    def __init__(self, before: DealState, events: QuarterEvents, result: QuarterResult, best_equity: float):
+        self.before, self.events, self.result, self.best_equity = before, events, result, best_equity
+        self.frames: list[dict] = []
+
+    def start(self, stage: str, cash: float, text: str) -> None:
+        self.stage, self.total, self.cash = stage, cash, cash
+        self.level = {key: {"paid": 0.0, "due": 0.0, "redirected": 0.0} for key, _, _ in LEVELS}
+        self.gates = {name: {"state": "waiting", "text": "", "minimum": ""} for name in GATES}
+        self.add("collect", None, text)
+
+    def add(self, kind: str, focus: str | None, text: str, **extra) -> None:
+        levels = {}
+        for key, v in self.level.items():
+            whole = self.best_equity if key == "equity" else v["due"]
+            short = key != "equity" and v["due"] - v["paid"] > 1
+            levels[key] = v | {
+                "fill": _share(v["paid"], whole),
+                "short": short and self.stage == "interest",
+                "text": f"{eur(v['paid'])} of {eur(v['due'])}" if short else eur(v["paid"]) if v["paid"] or v["due"] else "",
+                "redirected_text": f"+ {eur(v['redirected'])} repaid" if v["redirected"] else "",
+            }
+        self.frames.append(
+            {
+                "kind": kind, "stage": self.stage, "focus": focus, "text": text,
+                "cash": self.cash, "cash_text": eur(self.cash), "flow": _share(self.cash, self.total),
+                "levels": levels, "gates": {name: dict(gate) for name, gate in self.gates.items()},
+                "amount": 0.0, "diverted": False, "test": None, "rule": None, "inputs": {},
+            }
+            | extra
+        )
+
+    # ------------------------------------------------------------ frames
+
+    def payment(self, p: Payment) -> None:
+        diverted = p.rule in ("cure_from_interest", "cure_from_principal")
+        self.cash -= p.amount
+        key = LEVEL_OF.get(p.destination, p.destination)
+        if key == "principal_cash":
+            focus = "Reinvestment"
+        else:
+            focus = key
+            box = self.level[key]
+            if diverted and self.stage == "interest":
+                box["redirected"] += p.amount
+            else:
+                box["paid"] += p.amount
+                # Within the principal stage the amount owed is the same debt, seen again.
+                box["due"] = max(box["due"], p.inputs["owed"]) if "owed" in p.inputs and self.stage == "principal" else box["due"] + p.due
+        text = self.payment_text(p)
+        if diverted:
+            self.redirected += p.amount
+            if self.redirected >= self.current.cure_due - 1:
+                self.gates[self.current.name]["state"] = "cured"
+                text += " The test is fixed and the gate reopens."
+        self.add(
+            "payment", focus, text, amount=p.amount, diverted=diverted,
+            rule=p.rule, inputs=dict(p.inputs),
+        )
+
+    def payment_text(self, p: Payment) -> str:
+        to = WHO.get(p.destination, f"Class {p.destination}")
+        paid, missing = eur(p.amount), p.due - p.amount
+        if p.rule == "cure_from_interest":
+            return f"The gate is closed. {paid} meant for the lower levels repays {to} instead."
+        if p.rule == "cure_from_principal":
+            return f"{paid} from repaid loans goes to {to}."
+        if p.rule == "reinvestment":
+            return f"{paid} stays in the deal to buy more loans, instead of going to the owners."
+        if p.rule == "principal":
+            return f"{to} gets {paid} of its money back."
+        if p.rule == "deferred_interest":
+            return f"{to} receives {paid} of interest it had been waiting for."
+        if p.rule == "equity":
+            if p.amount <= 0:
+                return "Nothing is left. The owners receive nothing this quarter."
+            return f"{paid} is left, and it all goes to the owners."
+        if p.amount <= 0:
+            return f"There is no cash left for {to}. {eur(p.due)} goes unpaid."
+        if missing > 1:
+            return f"{to[0].upper()}{to[1:]} should get {eur(p.due)}, but only {paid} is left."
+        if p.rule == "interest":
+            return f"{to} receives its interest: {paid}."
+        return f"{paid} goes to {to}."
+
+    def test(self, t: CoverageResult) -> None:
+        self.current, self.redirected = t, 0.0
+        self.gates[t.name] = {
+            "state": "open" if t.passed else "closed",
+            "text": pct(t.oc_ratio) if t.oc_ratio else "no debt",
+            "minimum": f"min {pct(t.oc_trigger)}",
+        }
+        self.add(
+            "test", t.name, self.test_text(t),
+            test=asdict(t),
+        )
+
+    def test_text(self, t: CoverageResult) -> str:
+        if t.oc_ratio is None:
+            return "These classes have been repaid, so there is nothing left to test."
+        if t.stage == "principal":
+            return "Interest alone did not fix this test, so cash from repaid loans is used as well."
+        who = {"A/B": "Classes A and B", "C": "Classes A to C", "D": "Classes A to D"}.get(t.name, "all the lenders")
+        fact = f"The loans are worth {pct(t.oc_ratio)} of what {who} are owed. The minimum is {pct(t.oc_trigger)}"
+        if t.name == "Reinvestment":
+            return f"{fact}, so an early warning goes off." if not t.passed else f"{fact}: no early warning."
+        if t.passed:
+            return f"{fact}: the gate stays open."
+        if t.oc_ratio >= t.oc_trigger:
+            return f"The loans cover the debt, but this quarter's interest does not cover enough of what {who} are due. The gate closes."
+        return f"{fact}. The gate closes."
+
+
+def _opening_text(events: QuarterEvents, r: QuarterResult) -> str:
+    collected = f"{eur(r.interest_collected)} of interest comes in from the loans."
+    if events.defaults:
+        verb = "stops" if len(events.defaults) == 1 else "stop"
+        riskier = f" and {len(events.ratings)} others look much riskier" if events.ratings else ""
+        return f"{_loans(len(events.defaults))} {verb} paying{riskier}. {collected}"
+    return collected
+
+
+def _principal_text(events: QuarterEvents, before: DealState, r: QuarterResult) -> str:
+    if r.sale_proceeds:
+        return f"The deal ends. The remaining loans are sold for {eur(r.sale_proceeds)}."
+    if events.prepayments:
+        return f"Borrowers also repay {_loans(len(events.prepayments))} in full. That cash runs down its own waterfall."
+    if events.recoveries:
+        return f"{eur(r.principal_collected)} is recovered from loans that stopped paying earlier."
+    if r.state.principal_cash > before.principal_cash:
+        return "The cash held back by the early warning joins the money set aside for new loans."
+    return "The deal also has money set aside from repaid loans and earlier warnings."
+
+
+def _paid(r: QuarterResult, to: str) -> float:
+    return sum(p.amount for p in r.payments if p.destination == to)
+
+
+def _paid_back(r: QuarterResult, name: str) -> float:
+    return sum(p.amount for p in r.payments if p.rule == "principal" and p.destination == name)
+
+
+def _summary(events: QuarterEvents, before: DealState, r: QuarterResult) -> list[str]:
+    """What changed, who received, who lost."""
+    failed = [t for t in r.tests if t.stage == "interest" and not t.passed]
+    hard = [t.name for t in failed if t.name != "Reinvestment"]
+    if events.defaults:
+        changed = f"{_loans(len(events.defaults))} stopped paying."
+    elif events.liquidate:
+        changed = "The remaining loans were sold and the deal closed."
+    elif events.recoveries:
+        changed = f"{eur(r.principal_collected)} was recovered from loans that had stopped paying."
+    elif events.prepayments:
+        changed = f"{_loans(len(events.prepayments))} were repaid, and the cash went to the lenders."
+    else:
+        changed = "All the loans that were paying kept paying."
+
+    equity = _paid(r, "equity")
+    received = f"The owners received {eur(equity)}." if equity > 0 else "The owners received nothing."
+
+    names = [c.name for c in r.state.params.classes]
+    waiting = [n for n, d, old in zip(names, r.state.deferred, before.deferred, strict=True) if d - old > 1]
+    if events.liquidate:
+        lost = [
+            f"Class {n} lost {eur(b + d)}"
+            for n, b, d in zip(names, r.state.balances, r.state.deferred, strict=True)
+            if b + d > 1
+        ]
+        last = "; ".join(lost) + "." if lost else "Every lender was repaid in full."
+    elif hard:
+        last = f"{'One test' if len(hard) == 1 else f'{len(hard)} tests'} failed, so cash was sent up to Class A."
+        if waiting:
+            last += f" {'Class' if len(waiting) == 1 else 'Classes'} {_join(waiting)} must wait for their interest."
+    elif failed:
+        last = "The early warning kept part of the owners' cash in the deal."
+    else:
+        last = "Every test passed, and nobody missed a payment."
+    return [changed, received, last]
+
+
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _quarter(before: DealState, events: QuarterEvents, r: QuarterResult, best_equity: float) -> dict:
+    player = _Player(before, events, r, best_equity)
+    player.start("interest", r.interest_collected, _opening_text(events, r))
+    for kind, i in r.log:
+        if kind == "payment":
+            p = r.payments[i]
+            stage = "interest" if p.source == "interest" else "principal"
+            if p.amount <= 0 and (stage == "principal" or p.rule in ("reinvestment", "deferred_interest")):
+                continue  # nothing moves
+        else:
+            t = r.tests[i]
+            stage = t.stage
+            if stage == "principal" and t.passed:
+                continue  # already seen in the interest waterfall
+            if stage == "principal" and t.cure_paid <= 0:
+                continue  # no cash to redirect
+        if stage == "principal" and player.stage == "interest":
+            cash = sum(q.amount for q in r.payments if q.source != "interest") + r.state.principal_cash
+            player.start("principal", cash, _principal_text(events, before, r))
+        player.payment(p) if kind == "payment" else player.test(t)
+    empty = [f"Class {c.name}" for c in r.state.params.classes if events.liquidate and _paid_back(r, c.name) <= 0]
+    if empty:
+        player.add("kept", None, f"The cash has run out. {', '.join(empty)}, the manager and the owners get nothing more.")
+    if r.state.principal_cash > 1:
+        if player.stage == "interest":
+            player.start("principal", r.state.principal_cash, _principal_text(events, before, r))
+        player.add("kept", None, f"{eur(r.state.principal_cash)} is kept in the deal, ready to buy new loans.")
+    return {
+        "quarter": r.quarter,
+        "period": "Closing" if events.liquidate else "Reinvestment" if events.reinvesting else "Repayment",
+        "failed": any(not t.passed and t.name != "Reinvestment" for t in r.tests if t.stage == "interest"),
+        "frames": player.frames,
+        "summary": _summary(events, before, r),
+    }
+
+
+def story_view(story: Story) -> dict:
+    results = stories.play(story)
+    # The sale at the end is so large that it would dwarf every other quarter.
+    best_equity = max(_paid(r, "equity") for r in results[:-1])
+    state, quarters = stories.new_deal(stories.standard_params(), stories.portfolio()), []
+    for r in results:
+        quarters.append(_quarter(state, stories.events(story, r.quarter), r, best_equity))
+        state = r.state
+    return {
+        "id": story.id,
+        "title": story.title,
+        "plain": story.plain,
+        "levels": [{"id": key, "name": name, "plain": plain} for key, name, plain in LEVELS],
+        "quarters": quarters,
+    }
+
+
+def app_data() -> dict:
+    return {
+        "stories": [story_view(story) for story in stories.STORIES],
+        "rules": {key: asdict(rule) for key, rule in RULES.items()},
+    }

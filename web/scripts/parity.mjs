@@ -9,14 +9,16 @@ const cache = fileURLToPath(new URL("../.pyodide-cache/", import.meta.url));
 
 const setup = `
 import json, platform
-from engine import engine_info
+from engine.info import engine_info
 from engine.examples import hand_case
 from engine.metrics import irr
+from engine.view import app_data
 `;
 // JSON keeps the full precision of a double, so comparing the text is exact.
 const cases = {
   "200 random seeds": "[engine_info(seed)['sample'] for seed in range(0, 200 * 7919, 7919)]",
   "hand-built case, every payment and test": "[r.to_dict() for r in hand_case()]",
+  "the three stories, as the app shows them": "app_data()",
   "hand-built case, equity IRR": "irr(hand_case()[-1].state.equity_flows)",
 };
 const names = Object.keys(cases);
@@ -28,6 +30,7 @@ const native = JSON.parse(
   execFileSync("uv", ["run", "python", "-c", `${setup}\nprint(${call})`], {
     cwd: root,
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
   }),
 );
 
