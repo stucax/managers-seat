@@ -30,8 +30,7 @@
     "what": "Professionals call this “burning par”: selling below €100 makes the loss final. Until then, a CCC loan within the 7.5% limit still counts at its full €100 in the safety checks. So the check gets worse when you sell, not when the company gets into trouble.",
     "weigh": [
      "A sure loss against a possible one. If a failure costs 35 of every 100, losing 20 today only pays off when the odds of failing are above about 57%.",
-     "How close the gate is. With little margin left, one failure can cut the owners' income.",
-     "What the cash will do next. Sold loans only help if the money is put back to work."
+     "How close the gate is. With little margin left, one failure can cut the owners' income."
     ]
    },
    "result": {
@@ -180,7 +179,6 @@
     "what": "Professionals call this “building par”. You pay €81.81, but the safety checks count the loan at €100. The safety margin grows by €1.36m on the first day, against €182k with the safe loan, although the fund became riskier. That is why the rules limit it: a loan bought below €80 counts only at the price paid, and CCC loans above 7.5% count at market price.",
     "weigh": [
      "Why it is cheap. The low price is mostly pay for the risk. It is a real bargain only if the company is safer than other buyers think.",
-     "Whether a better safety check means a better fund. Here it does not: the check improves and the risk grows.",
      "How much room is left for CCC loans. If others are downgraded later, this one takes up their space."
     ]
    },
@@ -330,7 +328,6 @@
     "what": "The time between the trade and the delivery is called “settlement”. The slower loan took 34 days and the quicker one 8. Waiting cost €30k against €12k. It would have been more without “delayed compensation”: after the target date, 10 business days for a healthy loan, the buyer receives the interest and pays the cost of the money.",
     "weigh": [
      "How long the extra interest takes to pay for the wait. Here, about 2 quarters.",
-     "How many trades are like this. One slow loan costs little. Dozens a year are a real cost for the owners.",
      "The company matters more than the calendar. Whether each one keeps paying explains most of the difference between these futures."
     ]
    },

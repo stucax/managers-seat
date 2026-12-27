@@ -59,7 +59,7 @@ export const GLOSSARY = {
   },
   ic: {
     name: "IC ratio",
-    what: "Interest coverage: the interest coming in divided by the interest due.",
+    what: "Interest coverage: the interest coming in, after the running costs, divided by the interest due.",
     why: "Loans can be worth enough and still not pay enough. This test catches that.",
     example: "€12 coming in against €10 due gives a ratio of 120%.",
   },
@@ -107,7 +107,7 @@ export const GLOSSARY = {
   },
   buy: {
     name: "Buying a loan",
-    what: "You pay the bank or fund that holds the slice, and become the lender in its place. The company got its money long ago, so nothing goes to it.",
+    what: "You pay the bank or fund that holds the slice, and become the lender in its place. The company already has its money, so nothing goes to it.",
     why: "It puts your cash to work: cash earns nothing, while a loan pays interest. You also take the risk that the company stops paying.",
     example: "You pay €4.8m for a €5m slice at €96. It pays interest on €5m, and if the company repays it all, you also gain €200k.",
   },

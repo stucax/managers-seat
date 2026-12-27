@@ -127,6 +127,8 @@ export function ChallengePage({ id, onOpen, onStudy, onLeave }: Props) {
             <p className="lead">{c.result.headline.join(" ")}</p>
             <p>{c.result.average}</p>
             <Futures bands={c.result.bands} choices={c.choices} chosen={chosen} />
+            <details>
+              <summary>Compare the two choices in numbers</summary>
             <table>
               <thead>
                 <tr>
@@ -149,6 +151,7 @@ export function ChallengePage({ id, onOpen, onStudy, onLeave }: Props) {
                 ))}
               </tbody>
             </table>
+            </details>
           </section>
 
           <section aria-label="The lesson">

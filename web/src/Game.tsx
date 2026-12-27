@@ -87,16 +87,12 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
       <main className="start">
         <h2>Take the manager's seat</h2>
         <p className="lead">
-          You run a fund of 80 loans for three years. Every quarter, read the news and decide which
-          loans to sell and which to buy. Then watch the cash run down.
-        </p>
-        <p>
-          <strong>What is a loan here?</strong> Money that a company owes to your fund. Buying one
-          makes you its lender. Selling one hands that place, and its risk, to someone else.
+          You run a fund of 80 loans to companies. Every quarter, read the news, sell what worries you
+          and buy something better.
         </p>
         <p>
           <strong>Your goal:</strong> earn as much as you can for the owners, without the lenders
-          losing money. A game takes about 10 minutes.
+          losing money. It takes about 10 minutes.
         </p>
         <fieldset className="stories">
           <legend>Choose the economy</legend>
@@ -110,6 +106,10 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
             </label>
           ))}
         </fieldset>
+        <label className="tick">
+          <input type="checkbox" checked={pro} onChange={changeView} />
+          <span>I know this market: show me the OC, IC and portfolio tests</span>
+        </label>
         <div className="controls">
           <button type="button" className="primary" disabled={busy} onClick={() => start(newSeed())}>
             {busy ? "Preparing…" : "Start"}

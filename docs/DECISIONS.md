@@ -70,3 +70,6 @@ Decisions taken in each phase. Unless stated otherwise, Claude proposed them and
 | A small study measures what slow deliveries cost the owners | Few public tools model settlement. It gives the project one question of its own, with an answer anyone can repeat with one command. |
 | In the study, every loan arrives on the same day, instead of adding days to each usual delay | It is easier to explain, and it shows where the target date changes the cost of a day. |
 | The study is linked from the first screen of the game and the third decision, not from the menu | It is for the curious. A beginner does not need it. |
+| A second waterfall, written again from the specification, is compared with the engine in every test run | One author can repeat the same slip in the code and in the spreadsheet. Two versions that agree in thousands of quarters rule out slips, though not a shared misreading of a rule. |
+| Text was cut on the investors page, the start of the game and the short decisions | The author found the app heavy to read. What remains is what a visitor needs at that moment; the rest is folded or gone. |
+| The professional view can be chosen before starting, and lists what is simpler than in a real deal | A professional decides in the first minute whether the author knows the subject. Saying what is missing is part of the answer. |

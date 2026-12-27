@@ -1412,6 +1412,12 @@ select {
   }
 }
 
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 /* The short decisions */
 .short {
   display: grid;

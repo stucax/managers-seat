@@ -142,7 +142,6 @@ def _gate(c: Challenge, game: Game) -> dict:
                 f"{(1 - x.bid) * 100:.0f} today only pays off when the odds of failing are above about "
                 f"{(1 - x.bid) / LOSS:.0%}.",
                 "How close the gate is. With little margin left, one failure can cut the owners' income.",
-                "What the cash will do next. Sold loans only help if the money is put back to work.",
             ],
         },
     }
@@ -184,7 +183,6 @@ def _cheap(c: Challenge, game: Game) -> dict:
             "weigh": [
                 "Why it is cheap. The low price is mostly pay for the risk. It is a real bargain only if the "
                 "company is safer than other buyers think.",
-                "Whether a better safety check means a better fund. Here it does not: the check improves and the risk grows.",
                 "How much room is left for CCC loans. If others are downgraded later, this one takes up their space.",
             ],
         },
@@ -231,7 +229,6 @@ def _wait(c: Challenge, game: Game) -> dict:
                     "loan, the buyer receives the interest and pays the cost of the money.",
             "weigh": [
                 f"How long the extra interest takes to pay for the wait. Here, about {quarters} quarters.",
-                "How many trades are like this. One slow loan costs little. Dozens a year are a real cost for the owners.",
                 "The company matters more than the calendar. Whether each one keeps paying explains most of the "
                 "difference between these futures.",
             ],

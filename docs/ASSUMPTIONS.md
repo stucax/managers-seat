@@ -56,7 +56,7 @@ Added while building the engine:
 - After an event of default the portfolio is sold. Cash pays unpaid expenses and fees, then Class A (missed interest, then principal), Class B in the same way, the other classes, the unpaid subordinated fee and the equity.
 - Classes C, D and E may keep deferring interest even after A and B are repaid.
 - If no cash is left for expenses or the senior fee, and Classes A and B are owed nothing, the unpaid amount is written off.
-- Rule 12 is not in the engine yet: until Phase 3 there are no purchases.
+- Rule 12 applies from the day of the trade: the loan counts at par and its price has already left the cash.
 
 ## The three stories
 

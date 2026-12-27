@@ -7,21 +7,21 @@ const LAYERS = [
     id: "A",
     name: "Class A",
     risk: "First to be paid, lowest return",
-    who: "Banks and asset managers, with about four tenths each. Insurers, pension funds and hedge funds buy the rest.",
-    why: "They have large sums to place and want little risk. For them, a small extra return on a very safe class is enough.",
+    who: "Banks and asset managers, with about four tenths each.",
+    why: "They have large sums to place and want little risk.",
   },
   {
     id: "C",
     name: "Classes B to D",
     risk: "The middle of the queue",
-    who: "Mostly asset managers, who invest other people's money. Insurers and banks also buy the safer ones.",
-    why: "It pays more than Class A, and the layers below still take the first losses.",
+    who: "Mostly asset managers. Insurers and banks also buy the safer ones.",
+    why: "It pays more than Class A, and the layers below take the first losses.",
   },
   {
     id: "E",
     name: "Class E",
     risk: "Last of the lenders",
-    who: "Asset managers and hedge funds. Banks and insurers almost disappear here.",
+    who: "Asset managers and hedge funds.",
     why: "It pays the highest interest, to investors who can live with a loss.",
   },
   {
@@ -29,7 +29,7 @@ const LAYERS = [
     name: "Owners",
     risk: "Paid last, no fixed return",
     who: "Hedge funds, asset managers and the CLO managers themselves, with about a third each.",
-    why: "They look for a high return and accept losing it all. A manager who invests here also shares the pain of a bad decision.",
+    why: "They look for a high return and accept losing it all.",
   },
 ];
 
@@ -96,8 +96,7 @@ export function Investors({ onLearn }: { onLearn: () => void }) {
           ))}
         </ul>
         <p className="key">
-          The shares are for new European CLOs and come from a 2019 study by the European Central Bank, so today's may
-          differ. The reasons are a simple explanation, not a survey.
+          Shares of new European CLOs, from a 2019 study by the European Central Bank. Today's may differ.
         </p>
       </section>
 
@@ -111,13 +110,11 @@ export function Investors({ onLearn }: { onLearn: () => void }) {
             and all such investments together may not pass 10% of the total.
           </li>
           <li>
-            <strong>Through a fund.</strong> Some European funds hold the safest classes. In October 2025, the trade press
-            reported that the regulators in Ireland and Luxembourg wanted them kept for professionals. We found no official
-            text that confirms it.
+            <strong>Through a fund.</strong> Some European funds hold the safest classes. The trade press reported in 2025
+            that two national regulators wanted them kept for professionals.
           </li>
           <li>
-            <strong>Without knowing.</strong> Insurers and pension funds buy CLOs, so some people have a small exposure
-            through a policy or a pension.
+            <strong>Without knowing.</strong> Some insurers and pension funds buy CLOs.
           </li>
         </ul>
       </section>
@@ -126,12 +123,10 @@ export function Investors({ onLearn }: { onLearn: () => void }) {
         <h3>Two rules that protect investors</h3>
         <ul className="points">
           <li>
-            <strong>Someone behind the deal must share the risk.</strong> The law makes them keep at least 5% of it, so they
-            lose too if it goes wrong.
+            <strong>Someone behind the deal must share the risk.</strong> The law makes them keep at least 5% of it.
           </li>
           <li>
-            <strong>Professional investors must do their homework.</strong> They have to check the deal before buying, and
-            keep watching it afterwards.
+            <strong>Professional investors must do their homework,</strong> before buying and afterwards.
           </li>
         </ul>
       </section>
@@ -143,14 +138,10 @@ export function Investors({ onLearn }: { onLearn: () => void }) {
             <strong>Companies stop paying.</strong> The owners lose first, then Class E, and so on up.
           </li>
           <li>
-            <strong>The price falls.</strong> Even a class that ends up fully repaid can be worth less if it is sold in a bad
-            moment.
+            <strong>The price falls.</strong> Even a safe class can lose money if it is sold in a bad moment.
           </li>
           <li>
             <strong>It may be hard to sell.</strong> There are few buyers, and fewer still when everyone is worried.
-          </li>
-          <li>
-            <strong>It is hard to judge.</strong> The result depends on many loans, on the rules and on the manager.
           </li>
         </ul>
         <div className="controls">
@@ -161,7 +152,8 @@ export function Investors({ onLearn }: { onLearn: () => void }) {
       </section>
 
       <section aria-label="Sources" className="sources">
-        <h3>Sources</h3>
+        <details>
+          <summary>Sources</summary>
         <ul>
           {SOURCES.map((source) => (
             <li key={source.href}>
@@ -172,10 +164,10 @@ export function Investors({ onLearn }: { onLearn: () => void }) {
             </li>
           ))}
         </ul>
+        </details>
         <p className="today">
           <strong>General information, checked in December 2026. It is not advice.</strong> A reform of the European law has
-          been agreed but was not yet in force. Other countries have other rules. This page names no products and
-          recommends none.
+          been agreed but was not yet in force.
         </p>
       </section>
     </main>

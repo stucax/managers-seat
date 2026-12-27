@@ -66,6 +66,15 @@ export function ComplianceTable({ rows, after, onOpen }: TableProps) {
           </table>
         ))}
       </div>
+      <details>
+        <summary>What is simpler here than in a real deal</summary>
+        <ul className="points">
+          <li>Two years of reinvestment and one of repayment. Real European deals usually reinvest for four or five years.</li>
+          <li>No Class F, no refinancing or call, one currency, and loans that all pay quarterly.</li>
+          <li>One fixed set of quality limits, instead of a matrix the manager can move around.</li>
+          <li>Rating scores, default odds, prices and delivery times are illustrative, not agency or market data.</li>
+        </ul>
+      </details>
     </section>
   );
 }

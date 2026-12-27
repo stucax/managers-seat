@@ -179,7 +179,7 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
         )}
 
         <div className="top">
-          {!screen.last && (
+          {!screen.last && !pro && (
             <section className="guide" aria-label="How to play">
               <h3>Your first decision, in three steps</h3>
               <ol>
@@ -193,7 +193,6 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
                   <strong>Buy with the cash.</strong> Money that waits earns nothing.
                 </li>
               </ol>
-              <p>Anything unclear? Every ? opens an explanation with an example.</p>
             </section>
           )}
 
@@ -243,7 +242,7 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
             {all ? "All your loans" : "Your loans to watch"} <HelpMark term="loan" />
           </h3>
           <p className="key">
-            Companies that owe you money. What does selling mean? <HelpMark term="sell" />
+            Companies that owe you money. Selling hands the loan, and its risk, to someone else. <HelpMark term="sell" />
           </p>
           <Legend pro={pro} />
           {shown.length === 0 && <p>Nothing worrying this quarter.</p>}

@@ -93,7 +93,10 @@ export function App() {
         <Player data={engine.data} onPlay={() => show("play")} />
       )}
       <footer>
-        Educational project with synthetic data and fictional names. Not investment advice.
+        Educational project with synthetic data and fictional names. Not investment advice.{" "}
+        <a href="https://github.com/stucax/managers-seat" target="_blank" rel="noreferrer">
+          Code, assumptions and tests
+        </a>
       </footer>
     </>
   );
