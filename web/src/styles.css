@@ -73,6 +73,7 @@ h1 {
 
 .modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -1317,6 +1318,96 @@ select {
     padding: 0.5rem 0.4rem;
     font-size: 0.9375rem;
   }
+}
+
+/* Who invests */
+.investors {
+  display: grid;
+  gap: 2rem;
+  max-width: 48rem;
+}
+
+.investors h2 {
+  margin-bottom: 0.4rem;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.investors h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.investors h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.investors h4 span {
+  margin-left: 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.layers {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layer {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  background: color-mix(in srgb, var(--who) 10%, #fff);
+  border-left: 8px solid var(--who);
+}
+
+@media (max-width: 560px) {
+  .modes {
+    gap: 0.35rem;
+  }
+
+  .modes button {
+    padding: 0 0.35rem;
+    font-size: 0.85rem;
+  }
+
+  .layer {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: 0.6rem;
+    padding: 0.7rem 0.6rem;
+  }
+}
+
+.points {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.investors .controls {
+  margin-top: 1rem;
+}
+
+.sources ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  font-size: 0.95rem;
+}
+
+.sources a {
+  color: var(--accent);
 }
 
 .moments {

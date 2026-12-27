@@ -5,6 +5,7 @@ import { ExplainPanel, HelpContext, HelpMark, type Topic } from "./Explain";
 import { GLOSSARY, type TermId } from "./glossary";
 import { readingTime, useFollowCash, useKeepPartVisible } from "./follow";
 import { Game, type Ask } from "./Game";
+import { Investors } from "./Investors";
 import { fromHash } from "./link";
 import type { AppData, FromWorker, GameReply } from "./protocol";
 
@@ -36,7 +37,7 @@ function useEngine(): Engine {
   return engine;
 }
 
-type Mode = "learn" | "play";
+type Mode = "learn" | "play" | "investors";
 
 export function App() {
   const engine = useEngine();
@@ -66,6 +67,9 @@ export function App() {
             <button type="button" aria-pressed={mode === "play"} onClick={() => show("play")}>
               Play the game
             </button>
+            <button type="button" aria-pressed={mode === "investors"} onClick={() => show("investors")}>
+              Who invests?
+            </button>
           </nav>
         )}
       </header>
@@ -77,6 +81,8 @@ export function App() {
         <p className="status" role="alert">
           The engine could not start. Check your connection and reload the page. ({engine.error})
         </p>
+      ) : mode === "investors" ? (
+        <Investors onLearn={() => show("learn")} />
       ) : mode === "play" ? (
         <Game scenarios={engine.data.scenarios} ask={engine.ask} />
       ) : (
