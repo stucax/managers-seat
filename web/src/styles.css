@@ -275,8 +275,15 @@ button.primary:hover:not(:disabled) {
 }
 
 /* The drawing */
-.cascade {
+.drawing {
   grid-area: cascade;
+  align-self: start;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.cascade {
   width: 100%;
   max-height: max(40rem, calc(100vh - 2.5rem));
   background: var(--sheet);
@@ -498,12 +505,7 @@ button.primary:hover:not(:disabled) {
   stroke-dasharray: 1.5 1.5;
 }
 
-/* The 3D trial. Light comes from above: roof, front and side go from light to dark. */
-.look {
-  display: block;
-  margin-top: 0.6rem;
-}
-
+/* The 3D drawing. Light comes from above: roof, front and side go from light to dark. */
 .iso {
   --who: var(--line);
 }
@@ -541,6 +543,7 @@ button.primary:hover:not(:disabled) {
   stroke-linejoin: round;
 }
 
+.iso .leaf { fill: none; } /* a check not done yet */
 .iso .posts { --who: var(--ink); }
 
 .board {

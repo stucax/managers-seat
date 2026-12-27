@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Cascade } from "./Cascade";
+import { Drawing } from "./Drawing";
 import { ExplainPanel, HelpContext, HelpMark, type Topic } from "./Explain";
 import { readingTime, useFollowCash, useKeepPartVisible } from "./follow";
 import type { Level, Quarter } from "./protocol";
@@ -100,7 +100,7 @@ export function Payout({ quarter, quarters, levels, first, next, onDone }: Props
             <p className="key">Select anything in the drawing to see what it is and how it was worked out.</p>
           )}
         </div>
-        <Cascade
+        <Drawing
           levels={levels}
           frames={quarter.frames}
           borrowers={quarter.borrowers}

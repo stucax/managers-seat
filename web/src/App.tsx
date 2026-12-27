@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Cascade } from "./Cascade";
-import { IsoCascade } from "./IsoCascade";
 import { Compare } from "./Compare";
+import { Drawing } from "./Drawing";
 import { ExplainPanel, HelpContext, HelpMark, type Topic } from "./Explain";
 import { GLOSSARY, type TermId } from "./glossary";
 import { readingTime, useFollowCash, useKeepPartVisible } from "./follow";
@@ -90,8 +89,6 @@ export function App() {
   );
 }
 
-// A trial of the 3D drawing, only for those who open the page with ?look=3d.
-const TRIAL = new URLSearchParams(location.search).get("look") === "3d";
 const VISITED = "managers-seat-visited";
 
 function firstVisit(): boolean {
@@ -110,7 +107,6 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
   const [fast, setFast] = useState(false);
   const [welcome, setWelcome] = useState(firstVisit);
   const [tourStep, setTourStep] = useState<number | null>(null);
-  const [solid, setSolid] = useState(TRIAL);
   const [marks, setMarks] = useState(true);
   const [detailed, setDetailed] = useState(false);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -198,7 +194,6 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
   }
 
   const topic = topics.at(-1);
-  const Drawing = solid ? IsoCascade : Cascade;
 
   return (
     <HelpContext value={{ marks, open: openTopic }}>
@@ -206,11 +201,6 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
         <p className="intro">
           A CLO <HelpMark term="clo" /> borrows from investors, lends to companies, and shares out
           what the companies pay. Follow the money.
-          {TRIAL && (
-            <button type="button" className="look" onClick={() => setSolid(!solid)}>
-              {solid ? "See the flat drawing" : "See the 3D drawing"}
-            </button>
-          )}
         </p>
 
         {welcome ? (

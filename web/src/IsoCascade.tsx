@@ -5,7 +5,7 @@ import { Person } from "./Figures";
 import type { Frame, GateState, Level } from "./protocol";
 
 /*
- * A trial: the same cascade as a flight of steps with water, seen from above.
+ * The cascade as a flight of steps with water, seen from above.
  * It reads the same frames as the flat drawing, so both always show the same values.
  *
  * x runs down to the right (along a step), y down to the left (down the steps), z is up.

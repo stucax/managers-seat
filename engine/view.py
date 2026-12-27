@@ -213,7 +213,7 @@ def _principal_text(events: QuarterEvents, before: DealState, r: QuarterResult) 
     if r.sale_proceeds:
         return f"The deal ends. The remaining loans are sold for {eur(r.sale_proceeds)}."
     if events.prepayments:
-        return f"Borrowers also repay {_loans(len(events.prepayments))} in full. That loan money goes down the same pipe, separately."
+        return f"Borrowers also repay {_loans(len(events.prepayments))} in full. That loan money goes down the same way, separately."
     if events.recoveries:
         return f"{eur(sum(events.recoveries.values()))} is recovered from loans that stopped paying earlier."
     if r.state.principal_cash > before.principal_cash:
