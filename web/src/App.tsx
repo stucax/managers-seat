@@ -5,6 +5,7 @@ import { ExplainPanel, HelpContext, HelpMark, type Topic } from "./Explain";
 import { GLOSSARY, type TermId } from "./glossary";
 import { readingTime, useFollowCash, useKeepPartVisible } from "./follow";
 import { Game, type Ask } from "./Game";
+import { fromHash } from "./link";
 import type { AppData, FromWorker, GameReply } from "./protocol";
 
 type Engine = { state: "starting" } | { state: "failed"; error: string } | { state: "ready"; data: AppData; ask: Ask };
@@ -39,7 +40,14 @@ type Mode = "learn" | "play";
 
 export function App() {
   const engine = useEngine();
-  const [mode, setMode] = useState<Mode>("learn");
+  const [mode, setMode] = useState<Mode>(fromHash(location.hash) ? "play" : "learn");
+
+  // Someone pasted another game in the address bar.
+  useEffect(() => {
+    const reload = () => location.reload();
+    addEventListener("hashchange", reload);
+    return () => removeEventListener("hashchange", reload);
+  }, []);
 
   function show(next: Mode) {
     setMode(next);

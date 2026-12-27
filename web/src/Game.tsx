@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Desk } from "./Desk";
+import { fromHash, remember } from "./link";
 import { Payout } from "./Payout";
+import { Report } from "./Report";
 import type { Game as GameState, GameReply, GameRequest, Scenario, Screen } from "./protocol";
 
 export type Ask = (request: GameRequest) => Promise<GameReply>;
+
+const BAD_LINK = "This link is not valid. It may be incomplete, or from an older version of the game.";
 
 /** The seed only names a game. All the luck comes from the engine. */
 const newSeed = () => Math.floor(Math.random() * 1_000_000);
@@ -15,6 +19,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
   const [phase, setPhase] = useState<"decide" | "payout" | "end">("decide");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [opened, setOpened] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
   // A new screen starts at the top, also for the keyboard and for screen readers.
@@ -24,22 +29,32 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
     top.current?.focus({ preventScroll: true });
   }, [game, phase]);
 
-  async function load(next: GameState) {
+  // A game in the address: continue it, or show its result.
+  useEffect(() => {
+    const linked = fromHash(location.hash);
+    if (linked === "broken") setError(BAD_LINK);
+    else if (linked) load(linked, true);
+  }, []);
+
+  async function load(next: GameState, linked = false) {
     setBusy(true);
     setError("");
     const reply = await ask({ kind: "screen", ...next });
     setBusy(false);
-    if (!reply.ok) return setError(reply.error);
+    if (!reply.ok) return setError(linked ? BAD_LINK : reply.error);
     setGame(next);
     setScreen(reply.screen!);
-    setPhase(next.history.length ? "payout" : "decide");
+    setOpened(linked);
+    setPhase(linked ? (reply.screen!.end ? "end" : "decide") : next.history.length ? "payout" : "decide");
+    remember(next);
   }
 
-  const start = (seed: number) => load({ seed, scenario, history: [] });
+  const start = (seed: number, economy = scenario) => load({ seed, scenario: economy, history: [] });
 
   function leave() {
     setGame(null);
     setScreen(null);
+    remember(null);
   }
 
   if (!game || !screen) {
@@ -94,27 +109,14 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
           onDone={() => setPhase(screen.end ? "end" : "decide")}
         />
       ) : phase === "end" ? (
-        <main className="start">
-          <p className="when">
-            {screen.scenario_name} · {game.history.length} quarters played
-          </p>
-          <h2>{screen.end!.title}</h2>
-          <p className="result">
-            <strong>{screen.end!.irr_text}</strong> {screen.end!.irr_plain}
-          </p>
-          {screen.end!.lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-          <div className="controls">
-            <button type="button" className="primary" disabled={busy} onClick={() => start(game.seed)}>
-              Try the same game again
-            </button>
-            <button type="button" onClick={leave}>
-              New game
-            </button>
-          </div>
-          <p className="key">The same game brings the same events, so you can see what other decisions would change.</p>
-        </main>
+        <Report
+          screen={screen}
+          opened={opened}
+          busy={busy}
+          ask={() => ask({ kind: "report", ...game })}
+          onAgain={() => start(game.seed, game.scenario)}
+          onNew={leave}
+        />
       ) : (
         <Desk
           key={game.history.length}

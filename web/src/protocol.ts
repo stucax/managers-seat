@@ -73,7 +73,7 @@ export type AppData = { stories: Story[]; tour: TourStep[]; scenarios: Scenario[
 export type Game = { seed: number; scenario: string; history: string[][] }; // decisions, one list per quarter
 
 export type GameRequest =
-  | ({ kind: "screen" } & Game)
+  | ({ kind: "screen" | "report" } & Game)
   | ({ kind: "draft"; actions: string[] } & Game);
 
 export type Meter = {
@@ -126,7 +126,19 @@ export type Screen = {
   end: { title: string; irr_text: string; irr_plain: string; lines: string[] } | null;
 };
 
-export type GameReply = { ok: true; screen?: Screen; draft?: Draft } | { ok: false; error: string };
+export type ToldDecision = { what: string; effect: string; why: string; after: string };
+
+export type Report = {
+  verdict: string;
+  table: { name: string; irr: string; received: string; lenders: string; safe: boolean }[];
+  manager: string;
+  best: ToldDecision | null;
+  costliest: ToldDecision | null;
+  note: string;
+  delay: string;
+};
+
+export type GameReply = { ok: true; screen?: Screen; draft?: Draft; report?: Report } | { ok: false; error: string };
 
 export type FromWorker =
   | { type: "ready"; data: AppData }

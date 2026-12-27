@@ -1187,6 +1187,120 @@ select {
   display: block;
 }
 
+.report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  max-width: 56rem;
+}
+
+.report h2 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.report h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.report h4 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.report table {
+  margin-top: 0.75rem;
+  background: var(--sheet);
+}
+
+.report th,
+.report td {
+  padding: 0.55rem 0.8rem;
+}
+
+.report td:first-child {
+  text-align: left;
+}
+
+.report .you {
+  background: var(--accent-soft);
+}
+
+.report .you th {
+  font-weight: 700;
+}
+
+.report .safe {
+  color: var(--go);
+}
+
+.report .lost {
+  color: var(--stop);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .report th,
+  .report td {
+    padding: 0.5rem 0.4rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.moments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.9rem;
+}
+
+.moment {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--go-soft);
+  border-left: 5px solid var(--go);
+}
+
+.moment.bad {
+  background: var(--stop-soft);
+  border-left-color: var(--stop);
+}
+
+.effect {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  font-weight: 600;
+  color: var(--go);
+}
+
+.moment.bad .effect {
+  color: var(--stop);
+}
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.share input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
 @media (max-width: 1080px) {
   /* Keep what has the focus above the bar. */
   :root:has(.bar) {
