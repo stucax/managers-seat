@@ -40,6 +40,11 @@ def shown(seed, scenario):
     sale = "sell:" + screens[0]["screen"]["loans"][0]["id"]
     ended = handle({"kind": "report", "history": [[sale]] + [[]] * (len(screens) - 2), **asked})
     return [screens, ended, handle({"kind": "draft", "history": [], "actions": [sale], **asked})]
+
+def checked(name):
+    """The example of the trade checker, as the page asks for it."""
+    shown = handle({"kind": "example"})["example"]
+    return [shown, handle({"kind": "check", "portfolio": shown["portfolio"], "settings": shown["settings"], **shown[name]})]
 `;
 // JSON keeps the full precision of a double, so comparing the text is exact.
 const cases = {
@@ -48,6 +53,7 @@ const cases = {
   "the three stories, as the app shows them": "app_data()",
   "6 whole games, with trades": "[played(seed, s) for s in SCENARIOS for seed in (1, 2)]",
   "the game screens": "[scenarios(), [shown(3, s) for s in SCENARIOS]]",
+  "the trade checker": "[checked('refused'), checked('accepted')]",
   "hand-built case, equity IRR": "irr(hand_case()[-1].state.equity_flows)",
 };
 const names = Object.keys(cases);

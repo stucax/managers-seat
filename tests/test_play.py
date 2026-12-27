@@ -9,7 +9,7 @@ from engine import headlines
 from engine.credit import SCENARIOS, opening_book, world
 from engine.deal import Loan
 from engine.game import new_game
-from engine.play import _meters, expected_losses, handle
+from engine.play import _meters, _played, expected_losses, handle
 from tests.test_explain import JARGON, number
 
 GAMES = [(seed, scenario) for scenario in SCENARIOS for seed in (1, 2, 3)]
@@ -47,7 +47,18 @@ def test_a_game_can_be_played_to_the_end(game):
     json.dumps(screens, allow_nan=False)
     assert [s["quarter"] for s in screens[:-1]] == list(range(1, len(screens)))
     end = screens[-1]["end"]
-    assert end["title"] and end["lines"] and end["irr_text"].endswith("%")
+    assert end["title"] and end["people"] and end["irr_text"].endswith("%")
+
+
+@ALL
+def test_everyone_who_put_money_in_is_told_what_happened(game):
+    history = ()
+    while _played(*game, history)[0].deal.status == "active":
+        history += ((),)
+    deal, end = _played(*game, history)[0].deal, screen(*game, history)["end"]
+    owed = [b + d for b, d in zip(deal.balances, deal.deferred, strict=True)]
+    assert [x["id"] for x in end["people"]] == ["A", "B", "C", "D", "E", "equity"]
+    assert [x["mood"] == "worried" for x in end["people"][:-1]] == [x > 1 for x in owed]
 
 
 @ALL

@@ -36,21 +36,32 @@ class Row:
         return self.amount - self.limit if self.higher_is_better else self.limit - self.amount
 
 
-def _write(value: float, unit: str) -> str:
+def write(value: float, unit: str) -> str:
     return {
         "percent": f"{value:.2%}", "score": f"{value:,.0f}", "years": f"{value:.2f} years", "count": f"{value:.1f}",
     }[unit]
 
 
-def _cushion(row: Row) -> str:
+def cushion(row: Row) -> str:
     return f"{row.room * 100:+.2f} pts" if row.unit == "percent" else f"{row.room:+,.{0 if row.unit == 'score' else 1}f}"
+
+
+def limit(r: Row) -> str:
+    return f"{'≥' if r.higher_is_better else '≤'} {write(r.limit, r.unit)}"
+
+
+def detail(r: Row) -> dict:
+    return {
+        "title": r.name, "plain": r.plain, "formula": r.formula, "worked": list(r.worked),
+        "inputs": [{"label": label, "value": value} for label, value in r.inputs],
+    }
 
 
 # How close to the limit is worth a warning.
 NEAR = {"percent": 0.01, "score": 20, "years": 0.15, "count": 4}
 
 
-def _state(row: Row) -> str:
+def state(row: Row) -> str:
     if row.room < -coverage.TOLERANCE:
         return "bad"
     near = 0.0005 if row.id == "margin" else 0.004 if row.id == "issuer" else NEAR[row.unit]
@@ -60,11 +71,13 @@ def _state(row: Row) -> str:
 # ---------------------------------------------------------------- the rows
 
 
-def _coverage(deal: DealState) -> list[Row]:
+def coverage_rows(deal: DealState, euribor: float = EURIBOR, reinvesting: bool | None = None) -> list[Row]:
+    if reinvesting is None:
+        reinvesting = deal.quarter < REINVESTMENT_QUARTERS
     p, year = deal.params, DAYS / 360
     par = coverage.adjusted_par(deal.loans, deal.principal_cash, p.expected_recovery, p.ccc_limit, p.discount_threshold)
     healthy = [loan for loan in deal.loans if not loan.defaulted]
-    interest = sum(loan.par * (EURIBOR + loan.margin) * year for loan in healthy)
+    interest = sum(loan.par * (euribor + loan.margin) * year for loan in healthy)
     base = sum(loan.par for loan in healthy) + deal.principal_cash
     costs = base * (p.expense_rate + p.senior_fee_rate) * year
 
@@ -73,7 +86,7 @@ def _coverage(deal: DealState) -> list[Row]:
     for i, note in enumerate(p.classes):
         owed = deal.balances[i] + deal.deferred[i]
         debt += owed
-        due += owed * (EURIBOR + note.margin) * year
+        due += owed * (euribor + note.margin) * year
         if note.oc_trigger is None:
             continue
         name = "/".join(c.name for c in p.classes[first : i + 1])
@@ -97,7 +110,7 @@ def _coverage(deal: DealState) -> list[Row]:
                     ),
                 )
             )
-    if debt > 0 and deal.quarter < REINVESTMENT_QUARTERS:
+    if debt > 0 and reinvesting:
         oc.append(_oc("oc:Reinvestment", "Reinvestment OC", par, debt, p.reinvestment_trigger))
     return oc + ic
 
@@ -211,24 +224,20 @@ def _quality(deal: DealState, w: World) -> list[Row]:
 
 
 def rows(deal: DealState, w: World) -> list[Row]:
-    return _coverage(deal) + _concentration(deal, w) + _quality(deal, w)
+    return coverage_rows(deal) + _concentration(deal, w) + _quality(deal, w)
 
 
 # ---------------------------------------------------------------- what the page shows
 
 
 def _short(r: Row) -> dict:
-    return {"id": r.id, "value": _write(r.amount, r.unit), "cushion": _cushion(r), "state": _state(r)}
+    return {"id": r.id, "value": write(r.amount, r.unit), "cushion": cushion(r), "state": state(r)}
 
 
 def table(deal: DealState, w: World) -> list[dict]:
     return [
         _short(r) | {
-            "group": r.group, "name": r.name, "limit": f"{'≥' if r.higher_is_better else '≤'} {_write(r.limit, r.unit)}",
-            "detail": {
-                "title": r.name, "plain": r.plain, "formula": r.formula, "worked": list(r.worked),
-                "inputs": [{"label": label, "value": value} for label, value in r.inputs],
-            },
+            "group": r.group, "name": r.name, "limit": limit(r), "detail": detail(r),
         }
         for r in rows(deal, w)
     ]
@@ -257,7 +266,7 @@ SIMPLE = {
 def simple(deal: DealState, w: World) -> list[dict]:
     return [
         _short(r) | {
-            "name": SIMPLE[r.id][0], "limit": f"{SIMPLE[r.id][1]} {_write(r.limit, r.unit)}", "plain": SIMPLE[r.id][2],
+            "name": SIMPLE[r.id][0], "limit": f"{SIMPLE[r.id][1]} {write(r.limit, r.unit)}", "plain": SIMPLE[r.id][2],
         }
         for r in _quality(deal, w)
     ]

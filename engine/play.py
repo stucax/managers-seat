@@ -6,7 +6,7 @@ so the same link always shows the same game.
 
 from functools import lru_cache
 
-from engine import compliance, coverage, credit, headlines
+from engine import checker, compliance, coverage, credit, headlines
 from engine.credit import RATINGS, SCENARIOS, opening_book, world
 from engine.deal import DealState, standard_params
 from engine.game import Buy, Game, Sell, TradeError, events_of, new_game, observe, preview, step
@@ -258,10 +258,7 @@ def _end(game: Game) -> dict | None:
         return None
     received = sum(amount for _, amount in deal.equity_flows[1:])
     result = irr(deal.equity_flows)
-    lost = [
-        f"Class {c.name} lost {eur(b + d)}."
-        for c, b, d in zip(deal.params.classes, deal.balances, deal.deferred, strict=True) if b + d > 1
-    ]
+    lost = any(b + d > 1 for b, d in zip(deal.balances, deal.deferred, strict=True))
     if lost:
         title = "Some lenders lost money"
     elif result >= 0.08:
@@ -270,11 +267,22 @@ def _end(game: Game) -> dict | None:
         title = "Everyone got their money back"
     else:
         title = "The lenders are safe, but the owners lost money"
-    lines = [f"The owners invested {eur(deal.params.equity_invested)} and received {eur(received)}."]
-    if deal.status == "event_of_default":
-        lines.append("There was not enough interest to pay Classes A and B, so the deal had to end early.")
-    lines += lost or ["Every lender was repaid in full."]
-    return {"title": title, "irr_text": f"{result:.1%}", "irr_plain": "a year for the owners", "lines": lines}
+    people = [
+        {
+            "id": c.name, "name": f"Class {c.name}", "mood": "worried" if b + d > 1 else "happy",
+            "text": f"Lost {eur(b + d)}" if b + d > 1 else "Repaid",
+        }
+        for c, b, d in zip(deal.params.classes, deal.balances, deal.deferred, strict=True)
+    ]
+    people.append({
+        "id": "equity", "name": "Owners", "mood": "happy" if result >= 0 else "worried",
+        "text": f"Put in {eur(deal.params.equity_invested)}, got {eur(received)}",
+    })
+    early = "There was not enough interest to pay Classes A and B, so the deal had to end early."
+    return {
+        "title": title, "irr_text": f"{result:.1%}", "irr_plain": "a year for the owners", "people": people,
+        "lines": [early] if deal.status == "event_of_default" else [],
+    }
 
 
 # ---------------------------------------------------------------- requests from the page
@@ -352,6 +360,8 @@ def _checked(request: dict) -> tuple[int, str, History]:
 
 def handle(request: dict) -> dict:
     try:
+        if request.get("kind") in ("check", "example"):
+            return checker.answer(request)
         args = _checked(request)
         if request["kind"] == "report":
             return {"ok": True, "report": _report(*args)}
