@@ -29,7 +29,6 @@ export function Delays({ onLeave }: { onLeave: () => void }) {
         <h2 ref={title} tabIndex={-1}>
           What does it cost to wait for a loan?
         </h2>
-        <p>A loan bought today can take weeks to arrive. Until then, it earns nothing for the fund.</p>
         <p className="lead">{saved.headline}</p>
         <p>{saved.scale}</p>
       </header>
@@ -91,20 +90,19 @@ export function Delays({ onLeave }: { onLeave: () => void }) {
         </ul>
       </section>
 
-      <section aria-label="How it was done">
-        <h3>How it was done</h3>
+      <details>
+        <summary>How it was done, and what it leaves out</summary>
         <p>
-          The automatic manager played {saved.games} games in normal times and {saved.games} in a recession. Each game was
-          then repeated with the same trades and the same events. Only the days until delivery changed.
+          The automatic manager played {saved.games} games in normal times and {saved.games} in a recession. Each was
+          repeated with the same trades and events, changing only the days until delivery.
         </p>
-        <h4>What it leaves out</h4>
         <ul className="points">
           <li>The delivery times are chosen to test the idea. They are not market data.</li>
-          <li>Cash waiting for a loan earns nothing here. In a real fund it may earn some interest, so the true cost can be lower.</li>
-          <li>Fees, extra work and trades that fall through are not counted, so the true cost can also be higher.</li>
-          <li>Loans that are sold leave at once. In real life, sales are slow too.</li>
+          <li>Waiting cash earns nothing here. In a real fund it may, so the true cost can be lower.</li>
+          <li>Fees, extra work and failed trades are not counted, so it can also be higher.</li>
+          <li>Loans that are sold leave at once.</li>
         </ul>
-      </section>
+      </details>
 
       <div className="controls">
         <button type="button" className="primary" onClick={onLeave}>

@@ -7,6 +7,8 @@ import { ExplainPanel, HelpContext, HelpMark, type Topic } from "./Explain";
 import { GLOSSARY, type TermId } from "./glossary";
 import { readingTime, useFollowCash, useKeepPartVisible } from "./follow";
 import { Game, type Ask } from "./Game";
+import { Checker } from "./Checker";
+import { Home, type Mode } from "./Home";
 import { Investors } from "./Investors";
 import { fromHash } from "./link";
 import type { AppData, FromWorker, GameReply } from "./protocol";
@@ -39,13 +41,18 @@ function useEngine(): Engine {
   return engine;
 }
 
-type Mode = "learn" | "play" | "investors";
+const NAV: [Mode, string][] = [["learn", "Learn"], ["play", "Play"], ["check", "Check a trade"]];
+const CHECK = "#check";
 
 export function App() {
   const engine = useEngine();
   const [mode, setMode] = useState<Mode>(
-    fromHash(location.hash) || challengeInHash(location.hash) || studyInHash(location.hash) ? "play" : "learn",
+    fromHash(location.hash) || challengeInHash(location.hash) || studyInHash(location.hash)
+      ? "play"
+      : location.hash === CHECK ? "check" : "home",
   );
+
+  const [invited, setInvited] = useState(false); // came in by the first door
 
   // Someone pasted another game in the address bar.
   useEffect(() => {
@@ -54,30 +61,39 @@ export function App() {
     return () => removeEventListener("hashchange", reload);
   }, []);
 
-  function show(next: Mode) {
+  function show(next: Mode, byDoor = false) {
+    setInvited(byDoor);
     setMode(next);
+    history.replaceState(null, "", next === "check" ? CHECK : location.pathname + location.search);
     scrollTo({ top: 0 });
   }
 
   return (
     <>
       <header className="masthead">
-        <h1>The Manager's Seat</h1>
-        {engine.state === "ready" && (
-          <nav aria-label="Main" className="modes">
-            <button type="button" aria-pressed={mode === "learn"} onClick={() => show("learn")}>
-              See how it works
+        <h1>
+          <button type="button" onClick={() => show("home")}>
+            The Manager's Seat
+          </button>
+        </h1>
+        <nav aria-label="Main" className="modes">
+          {NAV.map(([to, name]) => (
+            <button
+              key={to}
+              type="button"
+              aria-pressed={mode === to || (to === "learn" && mode === "investors")}
+              onClick={() => show(to)}
+            >
+              {name}
             </button>
-            <button type="button" aria-pressed={mode === "play"} onClick={() => show("play")}>
-              Play the game
-            </button>
-            <button type="button" aria-pressed={mode === "investors"} onClick={() => show("investors")}>
-              Who invests?
-            </button>
-          </nav>
-        )}
+          ))}
+        </nav>
       </header>
-      {engine.state === "starting" ? (
+      {mode === "home" ? (
+        <Home onOpen={(to) => show(to, true)} />
+      ) : mode === "investors" ? (
+        <Investors onLearn={() => show("learn")} />
+      ) : engine.state === "starting" ? (
         <p className="status" role="status">
           Starting the engine in your browser. The first visit can take a few seconds.
         </p>
@@ -85,12 +101,12 @@ export function App() {
         <p className="status" role="alert">
           The engine could not start. Check your connection and reload the page. ({engine.error})
         </p>
-      ) : mode === "investors" ? (
-        <Investors onLearn={() => show("learn")} />
+      ) : mode === "check" ? (
+        <Checker ask={engine.ask} />
       ) : mode === "play" ? (
         <Game scenarios={engine.data.scenarios} ask={engine.ask} />
       ) : (
-        <Player data={engine.data} onPlay={() => show("play")} />
+        <Player data={engine.data} invited={invited} onPlay={() => show("play")} onInvestors={() => show("investors")} />
       )}
       <footer>
         Educational project with synthetic data and fictional names. Not investment advice.{" "}
@@ -112,16 +128,18 @@ function firstVisit(): boolean {
   }
 }
 
-function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
+type PlayerProps = { data: AppData; invited: boolean; onPlay: () => void; onInvestors: () => void };
+
+function Player({ data, invited, onPlay, onInvestors }: PlayerProps) {
   const [storyId, setStoryId] = useState(data.stories[0]!.id);
   const [quarterIndex, setQuarter] = useState(0);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [fast, setFast] = useState(false);
-  const [welcome, setWelcome] = useState(firstVisit);
+  const [welcome, setWelcome] = useState(() => invited || firstVisit());
   const [tourStep, setTourStep] = useState<number | null>(null);
-  const [marks, setMarks] = useState(true);
   const [detailed, setDetailed] = useState(false);
+  const [marks, setMarks] = useState(true);
   const [topics, setTopics] = useState<Topic[]>([]);
   const opener = useRef<Element | null>(null);
 
@@ -212,17 +230,12 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
     <HelpContext value={{ marks, open: openTopic }}>
       <main className={topic ? "layout explaining" : "layout"}>
         <p className="intro">
-          A CLO <HelpMark term="clo" /> borrows from investors, lends to companies, and shares out
-          what the companies pay. Follow the money.
+          A CLO <HelpMark term="clo" /> borrows from investors and lends to companies.
         </p>
 
         {welcome ? (
           <section className="now" aria-label="Welcome">
-            <p className="when">First time here?</p>
-            <p className="sentence">
-              Many people lend money together. Who gets paid first, and who loses if things go
-              wrong? See it in 90 seconds.
-            </p>
+            <p className="sentence">Who gets paid first, and who loses if things go wrong?</p>
             <div className="controls">
               <button type="button" className="primary" onClick={startTour}>
                 Start the tour
@@ -306,7 +319,7 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
               detailed={detailed}
             />
           ) : (
-            !guided && <p className="key">Select anything in the drawing to see what it is and how it was worked out.</p>
+            !guided && <p className="key">Select anything in the drawing to see how it was worked out.</p>
           )}
         </div>
 
@@ -324,11 +337,7 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
         <section className="after" aria-label="This quarter and the others">
           <div className="summary" data-shown={ended}>
             <h2>This quarter</h2>
-            {ended ? (
-              quarter.summary.map((line) => <p key={line}>{line}</p>)
-            ) : (
-              <p>The summary appears once the cash has been paid out.</p>
-            )}
+            {ended ? quarter.summary.map((line) => <p key={line}>{line}</p>) : <p>Shown once the cash is paid out.</p>}
           </div>
 
           <nav aria-label="Quarters" className="quarters">
@@ -346,8 +355,7 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
             ))}
           </nav>
           <p className="key">
-            A striped quarter is one where a safety check fails.{" "}
-            <HelpMark term="oc" />
+            Striped: a safety check fails. <HelpMark term="oc" />
           </p>
           {detailed && <Compare key={story.id} quarters={story.quarters} current={quarterIndex} />}
         </section>
@@ -384,6 +392,9 @@ function Player({ data, onPlay }: { data: AppData; onPlay: () => void }) {
             </button>
             <button type="button" onClick={() => setMarks(!marks)}>
               {marks ? "Hide the ? marks" : "Show the ? marks"}
+            </button>
+            <button type="button" onClick={onInvestors}>
+              Who invests?
             </button>
           </div>
           <details className="words">

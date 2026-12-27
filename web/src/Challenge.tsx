@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import saved from "./challenges.json";
+import { Building, type Sign } from "./Town";
 
 // Written by research/challenges.py. Every figure and sentence comes from the engine.
 type Band = { side: 0 | 1 | null; text: string; share: number; value: string };
@@ -24,6 +25,25 @@ type Challenge = {
 const CHALLENGES = saved.challenges as Challenge[];
 const PREFIX = "#decision=";
 
+type Look = { sector: string; risk: number; sign?: Sign; chosen?: "sell" | "buy" };
+// What each choice looks like in the town.
+const LOOKS: Record<string, [Look, Look]> = {
+  gate: [
+    { sector: "Logistics", risk: 5, sign: "storm", chosen: "sell" },
+    { sector: "Logistics", risk: 5, sign: "storm" },
+  ],
+  cheap: [{ sector: "Retail", risk: 5 }, { sector: "Healthcare", risk: 2 }],
+  wait: [{ sector: "Food", risk: 4 }, { sector: "Logistics", risk: 4 }],
+};
+
+function Scene({ look }: { look: Look }) {
+  return (
+    <svg viewBox="-24 -44 48 68" className="iso portrait" aria-hidden="true">
+      <Building {...look} person />
+    </svg>
+  );
+}
+
 /** The decision named in the address, if there is one. */
 export function challengeInHash(hash: string): string | null {
   const id = hash.startsWith(PREFIX) ? hash.slice(PREFIX.length) : null;
@@ -38,19 +58,18 @@ function rememberChallenge(id: string | null) {
 export function ChallengeList({ onOpen, onStudy }: { onOpen: (id: string) => void; onStudy: () => void }) {
   return (
     <section className="short" aria-label="Three short decisions">
-      <h3>Only two minutes?</h3>
-      <p>Take one typical decision of a manager. Then see how it ends in {saved.futures} possible futures.</p>
+      <h3>Only two minutes? Take one decision</h3>
       <div className="cards">
         {CHALLENGES.map((c) => (
           <button key={c.id} type="button" className="card" onClick={() => onOpen(c.id)}>
+            <Scene look={LOOKS[c.id]![0]} />
             <strong>{c.title}</strong>
-            <span>{c.teaser}</span>
           </button>
         ))}
       </div>
       <p>
         <button type="button" className="link" onClick={onStudy}>
-          A small study: what does it cost to wait for a loan?
+          Study: what does it cost to wait for a loan?
         </button>
       </p>
     </section>
@@ -99,13 +118,12 @@ export function ChallengePage({ id, onOpen, onStudy, onLeave }: Props) {
         <div className="moments">
           {c.choices.map((choice, i) => (
             <article key={choice.label} className={chosen === i ? "option chosen" : "option"}>
+              <Scene look={LOOKS[id]![i]!} />
               <h4>{choice.label}</h4>
-              <dl>
-                <dt>What you gain</dt>
-                <dd>{choice.gain}</dd>
-                <dt>What you risk</dt>
-                <dd>{choice.danger}</dd>
-              </dl>
+              <ul className="facts">
+                <li className="good">{choice.gain}</li>
+                <li className="bad">{choice.danger}</li>
+              </ul>
               {chosen === null ? (
                 <button type="button" className="primary" onClick={() => setChosen(i)}>
                   Choose this
@@ -157,26 +175,22 @@ export function ChallengePage({ id, onOpen, onStudy, onLeave }: Props) {
           <section aria-label="The lesson">
             <h3>The lesson: {c.lesson.name.toLowerCase()}</h3>
             <p>{c.lesson.what}</p>
-            <h4>What a manager would weigh</h4>
-            <ul className="points">
-              {c.lesson.weigh.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-            <p className="today">
-              <strong>Neither choice wins every time</strong>
-              {c.result.luck}
-            </p>
+            <details>
+              <summary>What a manager would weigh</summary>
+              <ul className="points">
+                {c.lesson.weigh.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </details>
+            <details>
+              <summary>How the {saved.futures} futures were made</summary>
+              <p>
+                All start from this moment, and the luck is drawn again from the next quarter on. Both choices face the same
+                futures, and the automatic manager plays the rest. It is this game's own model, with synthetic data.
+              </p>
+            </details>
           </section>
-
-          <details>
-            <summary>How were these futures made?</summary>
-            <p>
-              Each of the {saved.futures} futures starts from this same moment: same loans, prices and news. From the next
-              quarter on, the luck is drawn again. Both choices face the same futures, and the automatic manager plays the
-              rest of the game. This is this game's own model, with synthetic data. It says nothing about real loans.
-            </p>
-          </details>
         </>
       )}
 

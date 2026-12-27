@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Avatar } from "./Figures";
 import type { GameReply, Report as Data, Screen, ToldDecision } from "./protocol";
 
 type Props = {
@@ -43,8 +44,7 @@ export function Report({ screen, opened, busy, pro, ask, onAgain, onNew }: Props
     <main className="report">
       {opened && (
         <p className="today">
-          <strong>You are looking at a finished game</strong> “You” is whoever played it. Can you do better with the same
-          events?
+          <strong>A finished game</strong> “You” is whoever played it. Can you do better?
         </p>
       )}
       <header>
@@ -56,10 +56,19 @@ export function Report({ screen, opened, busy, pro, ask, onAgain, onNew }: Props
         {end.lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
+        <ul className="cast">
+          {end.people.map((x) => (
+            <li key={x.id} className={x.mood}>
+              <Avatar id={x.id} mood={x.mood} />
+              <strong>{x.name}</strong>
+              <span>{x.text}</span>
+            </li>
+          ))}
+        </ul>
       </header>
 
       {error && <p role="alert">{error}</p>}
-      {!report && !error && <p role="status">Playing the same game again, without each of your trades…</p>}
+      {!report && !error && <p role="status">Replaying without each of your trades…</p>}
       {report && (
         <>
           <section aria-label="Comparison">
@@ -105,7 +114,7 @@ export function Report({ screen, opened, busy, pro, ask, onAgain, onNew }: Props
 
       <section aria-label="Share">
         <h3>Challenge someone</h3>
-        <p>This link shows your result, and lets anyone play the same game with the same events.</p>
+        <p>Anyone with this link can play the same game.</p>
         <div className="share">
           <input readOnly aria-label="Link to this game" value={location.href} onFocus={(e) => e.currentTarget.select()} />
           <button type="button" onClick={copy}>

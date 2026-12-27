@@ -74,7 +74,9 @@ export type Game = { seed: number; scenario: string; history: string[][] }; // d
 
 export type GameRequest =
   | ({ kind: "screen" | "report" } & Game)
-  | ({ kind: "draft"; actions: string[] } & Game);
+  | ({ kind: "draft"; actions: string[] } & Game)
+  | { kind: "example" }
+  | { kind: "check"; portfolio: string; settings: DealSettings; sells: SellForm[]; buys: BuyForm[] };
 
 export type Meter = {
   id: string;
@@ -132,7 +134,10 @@ export type Screen = {
   offers: LoanRow[];
   levels: Level[];
   last: Quarter | null;
-  end: { title: string; irr_text: string; irr_plain: string; lines: string[] } | null;
+  end: { title: string; irr_text: string; irr_plain: string;
+    lines: string[];
+    people: { id: string; name: string; mood: "happy" | "worried"; text: string }[];
+  } | null;
 };
 
 export type ToldDecision = { what: string; effect: string; why: string; after: string };
@@ -147,7 +152,53 @@ export type Report = {
   delay: string;
 };
 
-export type GameReply = { ok: true; screen?: Screen; draft?: Draft; report?: Report } | { ok: false; error: string };
+// The trade checker. See engine/checker.py. The form is sent as it was typed.
+
+export type SellForm = { id: string; price: string; par: string };
+export type BuyForm = {
+  company: string;
+  sector: string;
+  rating: string;
+  par: string;
+  margin: string;
+  price: string;
+  life: string;
+  days: string;
+  score?: string;
+};
+export type DealSettings = {
+  cash: string;
+  euribor: string;
+  reinvestment: string;
+  classes: { name: string; balance: string; margin: string; oc: string; ic: string }[];
+  limits: Record<"ccc" | "issuer" | "sector" | "score" | "margin" | "life" | "companies", string>;
+};
+export type Example = {
+  portfolio: string;
+  settings: DealSettings;
+  refused: { sells: SellForm[]; buys: BuyForm[] };
+  accepted: { sells: SellForm[]; buys: BuyForm[] };
+};
+export type CheckRow = ComplianceRow & { after: string; verdict: "same" | "better" | "worse" };
+export type Check = {
+  verdict: "none" | "yes" | "warn" | "no";
+  title: string;
+  reasons: string[];
+  kept: string[];
+  lines: string[];
+  rows: CheckRow[];
+  cash: { before: string; after: string };
+  par: string;
+  interest: string;
+  wait: { text: string; others: { days: string; text: string }[] } | null;
+  summary: string;
+  notes: string[];
+  own_scores: boolean;
+  positions: { id: string; name: string; price: string; text: string }[];
+  note: string;
+};
+
+export type GameReply = { ok: true; screen?: Screen; draft?: Draft; report?: Report; example?: Example; check?: Check } | { ok: false; error: string };
 
 export type FromWorker =
   | { type: "ready"; data: AppData }

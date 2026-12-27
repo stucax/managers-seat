@@ -1,20 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ComplianceTable, SimpleRules, TestPanel } from "./Compliance";
 import { HelpContext, HelpMark, TermPanel } from "./Explain";
+import { Avatar } from "./Figures";
 import type { TermId } from "./glossary";
 import type { ComplianceRow, Draft, GameReply, LoanRow, Screen } from "./protocol";
+import { Portrait, Town } from "./Town";
 
 const MAX_TRADES = 3;
 
 // The explanation of each figure the engine sends.
 const METER_TERM: Record<string, TermId> = { room: "safety", owners: "value", weak: "ccc", cash: "cash" };
-const EFFECT_TERM: Record<string, TermId> = {
-  room: "safety",
-  interest: "interest",
-  losses: "losses",
-  weak: "ccc",
-  cash: "cash",
-};
+const EFFECT_TERM: Record<string, TermId> = { room: "safety", interest: "interest", losses: "losses", weak: "ccc", cash: "cash" };
 
 // The market names of the figures at the top.
 const PRO_LABEL: Record<string, string> = {
@@ -36,16 +32,17 @@ type Props = {
   onLeave: () => void;
 };
 
-/** The manager's desk: read the news, choose, see the effect, confirm. */
+/** The manager's town: see who is in trouble, choose, see the effect, run the quarter. */
 export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
   const [actions, setActions] = useState<string[]>([]);
   const [effect, setEffect] = useState<Draft | null>(null);
   const [problem, setProblem] = useState("");
   const [asking, setAsking] = useState(false);
-  const [all, setAll] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const [term, setTerm] = useState<TermId | null>(null);
   const [test, setTest] = useState<ComplianceRow | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const from = useRef<HTMLElement | null>(null); // where the loan was chosen
   const plan = useRef<HTMLHeadingElement>(null);
   const locked = asking || busy;
 
@@ -71,18 +68,16 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
   }
 
   // Buttons are not disabled while the engine answers, or the keyboard would lose its place.
-  async function toggle(action: string) {
-    if (locked) return;
-    if (!actions.includes(action)) {
-      await change([...actions, action]);
-      return;
-    }
+  async function toggle(action: string): Promise<boolean> {
+    if (locked) return false;
+    if (!actions.includes(action)) return change([...actions, action]);
     const rest = actions.filter((a) => a !== action);
     // Without this sale there may be no cash for the purchases: drop them too.
     if (!(await change(rest))) {
       await change(rest.filter((a) => a.startsWith("sell:")));
       setProblem("The purchases were removed too, because this sale was paying for them.");
     }
+    return true;
   }
 
   /** What a term means in this fund, today. */
@@ -97,35 +92,25 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
     opener.current?.focus();
   }
 
-  /** From a headline to the loan it is about. */
-  function show(id: string) {
-    const loan = document.getElementById(`loan-${id}`);
-    if (!(loan instanceof HTMLDetailsElement)) return;
-    loan.open = true;
-    loan.scrollIntoView({ block: "center" });
-    loan.querySelector("summary")!.focus({ preventScroll: true });
+  function pick(id: string) {
+    from.current = document.activeElement as HTMLElement;
+    setProblem("");
+    setPicked(id);
   }
 
-  const press = [...screen.loans, ...screen.offers].filter((loan) => loan.headline);
-  const watched = screen.loans.filter((loan) => loan.attention);
-  const others = screen.loans.filter((loan) => !loan.attention && loan.headline);
-  const shown = all ? screen.loans : [...watched, ...others];
-  const nameOf = (id: string) => [...screen.loans, ...screen.offers].find((row) => row.id === id)!.name;
-  const row = (kind: "sell" | "buy") => (loan: LoanRow) => {
-    const action = `${kind}:${loan.id}`;
-    const chosen = actions.includes(action);
-    return (
-      <Row
-        key={loan.id}
-        loan={loan}
-        chosen={chosen}
-        verb={kind === "sell" ? "Sell" : "Buy"}
-        pro={pro}
-        disabled={!chosen && actions.length >= MAX_TRADES}
-        onToggle={() => toggle(action)}
-      />
-    );
-  };
+  function drop() {
+    setPicked(null);
+    if (from.current?.isConnected) from.current.focus({ preventScroll: true });
+  }
+
+  const everyone = [...screen.loans, ...screen.offers];
+  const loan = everyone.find((x) => x.id === picked);
+  const calling = everyone.filter((x) => x.headline || x.flag === "stopped" || x.flag === "worse");
+  const nameOf = (id: string) => everyone.find((x) => x.id === id)!.name;
+  const actionOf = (x: LoanRow) => `${x.arrival !== undefined ? "buy" : "sell"}:${x.id}`;
+  const cash = screen.meters.find((m) => m.id === "cash")!.text;
+  const bad = screen.meters.some((m) => m.state === "bad");
+  const mood = bad ? "worried" : screen.news.some((n) => n.tone === "bad") ? "waiting" : "happy";
 
   const help = {
     marks: true,
@@ -144,11 +129,16 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
 
         <header className="desk-head">
           <h2>
-            Quarter {screen.quarter} of {screen.quarters}
+            Quarter {screen.quarter} <span>of {screen.quarters}</span>
           </h2>
+          <ol className="track" aria-hidden="true">
+            {Array.from({ length: screen.quarters }, (_, i) => (
+              <li key={i} className={i + 1 < screen.quarter ? "done" : i + 1 === screen.quarter ? "now-at" : undefined} />
+            ))}
+          </ol>
           <p className="when">{screen.scenario_name}</p>
           <button type="button" onClick={onLeave}>
-            Leave the game
+            Leave
           </button>
         </header>
 
@@ -164,122 +154,76 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
           ))}
         </section>
 
-        {pro ? (
-          <ComplianceTable
-            rows={screen.compliance}
-            after={effect?.compliance ?? null}
-            onOpen={(row) => {
-              opener.current = document.activeElement as HTMLElement;
-              setTerm(null);
-              setTest(row);
-            }}
+        <section className="map" aria-label="Your town">
+          <Town
+            loans={screen.loans}
+            offers={screen.offers}
+            open={screen.can_buy}
+            picked={picked}
+            actions={actions}
+            cash={cash}
+            mood={mood}
+            onPick={pick}
           />
-        ) : (
-          screen.can_buy && <SimpleRules rules={screen.rules} />
-        )}
+          <ul className="legend">
+            <li className="r1">Low risk</li>
+            <li className="r3">Medium</li>
+            <li className="r5">Very high</li>
+            <li className="bad">Bad news</li>
+            <li className="good">Good news</li>
+          </ul>
+        </section>
 
-        <div className="top">
-          {!screen.last && !pro && (
-            <section className="guide" aria-label="How to play">
-              <h3>Your first decision, in three steps</h3>
-              <ol>
-                <li>
-                  <strong>Read the news.</strong> It hints at who may be in trouble.
-                </li>
-                <li>
-                  <strong>Sell what worries you.</strong> The more dots, the more serious bad news is.
-                </li>
-                <li>
-                  <strong>Buy with the cash.</strong> Money that waits earns nothing.
-                </li>
-              </ol>
+        <div className="side">
+          {loan ? (
+            <LoanCard
+              key={loan.id}
+              loan={loan}
+              pro={pro}
+              chosen={actions.includes(actionOf(loan))}
+              full={actions.length >= MAX_TRADES}
+              problem={problem}
+              onClose={() => {
+                setProblem("");
+                drop();
+              }}
+              onToggle={async () => {
+                if (await toggle(actionOf(loan))) drop();
+              }}
+            />
+          ) : (
+            <section className="speech" aria-label="What happened">
+              <Avatar id="manager" mood={mood} />
+              {screen.news.length > 0 ? (
+                <ul className="facts">
+                  {screen.news.map((n) => (
+                    <li key={n.text} className={n.tone}>
+                      {n.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>
+                  {screen.last
+                    ? "A quiet quarter. No company changed much."
+                    : "Every building is a company that owes you money. A storm cloud is bad news. Select one."}
+                </p>
+              )}
             </section>
           )}
 
-          <section aria-label="What happened">
-            <h3>What happened</h3>
-            {screen.news.length === 0 ? (
-              <p>
-                {screen.last
-                  ? "A quiet quarter. No company changed much."
-                  : "Your first quarter. All 80 companies are paying."}
-              </p>
-            ) : (
-              <ul className="facts">
-                {screen.news.map((n) => (
-                  <li key={n.text} className={n.tone}>
-                    {n.text}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section aria-label="In the news">
-            <h3>
-              In the news <HelpMark term="news" />
+          <section className="plan" aria-label="Your decision">
+            <h3 ref={plan} tabIndex={-1}>
+              Your trades
             </h3>
-            <p className="key">Hints about the coming quarter. Select one to see the loan.</p>
-            {press.length === 0 && <p>No headlines about your loans, or the ones for sale.</p>}
-            <ul className="press">
-              {press.map((loan) => (
-                <li key={loan.id}>
-                  <button type="button" className={`story ${loan.news}`} onClick={() => show(loan.id)}>
-                    <span className="tag">{loan.news === "bad" ? "Bad news" : "Good news"}</span>
-                    <strong>{loan.headline}</strong>
-                    <span>
-                      {loan.name} · {pro ? loan.rating : loan.risk_text} · {loan.arrival ? "For sale" : "You own it"}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
-        <section className="loans" aria-label="Your loans">
-          <h3>
-            {all ? "All your loans" : "Your loans to watch"} <HelpMark term="loan" />
-          </h3>
-          <p className="key">
-            Companies that owe you money. Selling hands the loan, and its risk, to someone else. <HelpMark term="sell" />
-          </p>
-          <Legend pro={pro} />
-          {shown.length === 0 && <p>Nothing worrying this quarter.</p>}
-          {shown.map(row("sell"))}
-          <button type="button" onClick={() => setAll(!all)}>
-            {all ? "Show only the ones to watch" : `Show all ${screen.loans.length} loans`}
-          </button>
-        </section>
-
-        <section className="offers" aria-label="Loans for sale">
-          <h3>
-            Loans you can buy <HelpMark term="buy" />
-          </h3>
-          {screen.can_buy ? (
-            <>
-              <p className="key">Their lenders want to sell them, this quarter only.</p>
-              <Legend pro={pro} />
-              {screen.offers.map(row("buy"))}
-            </>
-          ) : (
-            <p>The time for buying is over. From now on, the money that comes back repays the lenders.</p>
-          )}
-        </section>
-
-        <section className="plan" aria-label="Your decision">
-          <h3 ref={plan} tabIndex={-1}>
-            Your decision
-          </h3>
-          {problem && <p role="alert">{problem}</p>}
-          {effect ? (
-            <>
-              <ul className="chosen">
-                {effect.trades.map((t) => (
+            <ul className="slots">
+              {Array.from({ length: MAX_TRADES }, (_, i) => {
+                const t = effect?.trades[i];
+                if (!t) return <li key={i} className="free">Free</li>;
+                return (
                   <li key={t.id}>
-                    <span>
-                      <strong>{nameOf(t.id)}</strong> {t.text}
-                    </span>
+                    <strong>{nameOf(t.id)}</strong>
+                    <span>{t.text}</span>
                     <button
                       type="button"
                       aria-label={`Remove ${nameOf(t.id)}`}
@@ -288,11 +232,14 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
                         toggle(actions.find((a) => a.endsWith(`:${t.id}`))!);
                       }}
                     >
-                      Remove
+                      ×
                     </button>
                   </li>
-                ))}
-              </ul>
+                );
+              })}
+            </ul>
+            {!loan && problem && <p role="alert">{problem}</p>}
+            {effect && (
               <dl className="effects">
                 {effect.effects
                   .filter((e) => e.verdict !== "same" && (!pro || e.id === "interest" || e.id === "cash"))
@@ -326,28 +273,89 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
                       );
                     })}
               </dl>
-              {effect.warning && <p role="alert">{effect.warning}</p>}
-            </>
-          ) : (
-            <p>Up to {MAX_TRADES} trades. Doing nothing is also a decision.</p>
-          )}
-          <button type="button" className="primary" disabled={locked} onClick={() => onConfirm(actions)}>
-            {busy ? "Running…" : actions.length ? "Confirm and run the quarter" : "Change nothing and run the quarter"}
-          </button>
+            )}
+            {effect?.warning && <p role="alert">{effect.warning}</p>}
+            <button type="button" className="primary" disabled={locked} onClick={() => onConfirm(actions)}>
+              {busy ? "Running…" : actions.length ? "Run the quarter" : "Run without trades"}
+            </button>
+          </section>
+        </div>
+
+        <section className="callers" aria-label="At your door">
+          <h3>
+            At your door <HelpMark term="news" />
+          </h3>
+          {calling.length === 0 && <p>Nobody this quarter.</p>}
+          <ul>
+            {calling.map((x) => (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  className={x.news === "good" ? "caller good" : "caller"}
+                  aria-pressed={picked === x.id}
+                  onClick={(event) => {
+                    event.currentTarget.focus(); // Safari does not focus buttons on click
+                    pick(x.id);
+                  }}
+                >
+                  <Portrait loan={x} />
+                  <span>
+                    <strong>{x.headline || x.flag_text}</strong>
+                    <span>
+                      {x.name}
+                      {x.arrival !== undefined && " · for sale"}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        {/* On small screens the decision is far below: keep its state in view. */}
+        <div className="more">
+          {pro ? (
+            <ComplianceTable
+              rows={screen.compliance}
+              after={effect?.compliance ?? null}
+              onOpen={(row) => {
+                opener.current = document.activeElement as HTMLElement;
+                setTerm(null);
+                setTest(row);
+              }}
+            >
+              <Simpler />
+            </ComplianceTable>
+          ) : (
+            screen.can_buy && <SimpleRules rules={screen.rules} />
+          )}
+          <details className="all">
+            <summary>All your loans as a list ({screen.loans.length})</summary>
+            <ul>
+              {screen.loans.map((x) => (
+                <li key={x.id}>
+                  <button type="button" onClick={() => pick(x.id)}>
+                    <Dots risk={x.risk} />
+                    <strong>{x.name}</strong>
+                    <span>{pro ? `${x.rating} · ${x.pro.margin} · ${x.pro.price}` : `${x.pays} · ${x.price}`}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+
+        {/* On small screens the decision is below the town: keep it one tap away. */}
         <div className="bar">
-          <p>{problem || (actions.length ? `${actions.length} of ${MAX_TRADES} trades chosen` : "No trades chosen yet")}</p>
+          <p>{actions.length ? `${actions.length} of ${MAX_TRADES} trades` : "No trades yet"}</p>
           <button
             type="button"
             className="primary"
             onClick={() => {
-              plan.current?.scrollIntoView();
+              plan.current?.scrollIntoView({ block: "center" });
               plan.current?.focus({ preventScroll: true });
             }}
           >
-            Review
+            Decide
           </button>
         </div>
       </main>
@@ -355,103 +363,103 @@ export function Desk({ screen, busy, pro, draft, onConfirm, onLeave }: Props) {
   );
 }
 
-/** What the figures of a loan mean. */
-function Legend({ pro }: { pro: boolean }) {
-  if (pro) {
-    return (
-      <p className="legend">
-        <span>
-          Rating <HelpMark term="risk" />
-        </span>
-        <span>
-          Margin <HelpMark term="margin" />
-        </span>
-        <span>
-          Price <HelpMark term="price" />
-        </span>
-        <span>
-          Life <HelpMark term="life" />
-        </span>
-      </p>
-    );
-  }
+function Simpler() {
   return (
-    <p className="legend">
-      <span>
-        Risk <HelpMark term="risk" />
-      </span>
-      <span>
-        Pays <HelpMark term="pays" />
-      </span>
-      <span>
-        Price <HelpMark term="price" />
-      </span>
-    </p>
+    <details>
+      <summary>Simpler than a real deal</summary>
+      <ul className="points">
+        <li>Two years of reinvestment, not four or five.</li>
+        <li>No Class F, refinancing or call. One currency, quarterly loans.</li>
+        <li>Fixed quality limits, not a matrix.</li>
+        <li>Scores, default odds, prices and delivery times are illustrative.</li>
+      </ul>
+    </details>
   );
 }
 
-type RowProps = {
+function Dots({ risk }: { risk: number }) {
+  return (
+    <span className={`dots r${risk}`} aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <i key={n} className={n <= risk ? "on" : undefined} />
+      ))}
+    </span>
+  );
+}
+
+type CardProps = {
   loan: LoanRow;
   chosen: boolean;
-  verb: string;
+  full: boolean; // no trades left
   pro: boolean;
-  disabled: boolean;
+  problem: string;
   onToggle: () => void;
+  onClose: () => void;
 };
 
-function Row({ loan, chosen, verb, pro, disabled, onToggle }: RowProps) {
+/** The company you are looking at: its news, its figures and the one thing you can do. */
+function LoanCard({ loan, chosen, full, pro, problem, onToggle, onClose }: CardProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  const buying = loan.arrival !== undefined;
+  const verb = buying ? "Buy" : "Sell";
+  const details = pro
+    ? [loan.size, `${loan.pro.life} left`, loan.pro.score && `score ${loan.pro.score}`, loan.pro.moved, loan.pro.settles]
+    : [loan.size, `rated ${loan.rating}`, loan.arrival?.toLowerCase()];
   return (
-    <details id={`loan-${loan.id}`} className={chosen ? "loan chosen" : "loan"}>
-      <summary>
-        <span className="who">
-          <strong>{loan.name}</strong>
-          <span>{loan.sector}</span>
-        </span>
-        {loan.flag_text && <span className={`flag ${loan.flag}`}>{loan.flag_text}</span>}
-        <span className="risk">
-          <span className={`dots r${loan.risk}`} aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <i key={n} className={n <= loan.risk ? "on" : undefined} />
-            ))}
-          </span>
-          {pro ? (
-            <>
-              <b>{loan.rating}</b> {loan.pro.moved}
-            </>
-          ) : (
-            loan.risk_text
-          )}
-        </span>
-        {pro ? (
-          <span className="price">
-            <b>{loan.pro.margin}</b> · {verb === "Sell" ? "bid" : "ask"} <b>{loan.pro.price}</b> · {loan.pro.life}
-          </span>
-        ) : (
-          <span className="price">
-            Pays <b>{loan.pays}</b> · price <b>{loan.price}</b>
-          </span>
-        )}
-      </summary>
-      {loan.headline && (
-        <p className={`told ${loan.news}`}>
-          {loan.news === "bad" ? "Bad news" : "Good news"}: {loan.headline}.
-        </p>
+    <section className="loan-card" aria-label={loan.name} onKeyDown={(event) => event.key === "Escape" && onClose()}>
+      <header>
+        <Portrait loan={loan} />
+        <div>
+          <h3 ref={heading} tabIndex={-1}>
+            {loan.name}
+          </h3>
+          <p>
+            {loan.sector} · {buying ? "for sale" : "you own it"}
+          </p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close">
+          ×
+        </button>
+      </header>
+      {(loan.headline || loan.flag_text) && (
+        <p className={loan.news === "good" || loan.flag === "better" ? "bubble good" : "bubble"}>{loan.headline || loan.flag_text}</p>
       )}
-      <dl>
-        <dt>What you gain</dt>
-        <dd>{loan.gain}</dd>
-        <dt>What you risk</dt>
-        <dd>{loan.danger}</dd>
-        <dt>Details</dt>
-        <dd>
-          {loan.size} loan, rated {loan.rating}. The price is for every €100 of loan.
-          {pro && loan.pro.score && ` Rating score ${loan.pro.score}.`}
-          {pro && loan.pro.settles ? ` ${loan.pro.settles}.` : loan.arrival && ` ${loan.arrival}.`}
-        </dd>
+      <dl className="figures">
+        <div>
+          <dt>
+            {pro ? "Rating" : "Risk"} <HelpMark term="risk" />
+          </dt>
+          <dd>
+            {pro ? loan.rating : loan.risk_text.replace(" risk", "")} <Dots risk={loan.risk} />
+          </dd>
+        </div>
+        <div>
+          <dt>
+            {pro ? "Margin" : "Pays"} <HelpMark term={pro ? "margin" : "pays"} />
+          </dt>
+          <dd>{pro ? loan.pro.margin : loan.pays}</dd>
+        </div>
+        <div>
+          <dt>
+            {pro ? (buying ? "Ask" : "Bid") : "Price"} <HelpMark term="price" />
+          </dt>
+          <dd>{pro ? loan.pro.price : loan.price}</dd>
+        </div>
       </dl>
-      <button type="button" aria-pressed={chosen} disabled={disabled} onClick={onToggle}>
-        {chosen ? `Do not ${verb.toLowerCase()}` : verb}
-      </button>
-    </details>
+      <ul className="facts">
+        <li className="good">{loan.gain}</li>
+        <li className="bad">{loan.danger}</li>
+      </ul>
+      <p className="key">{details.filter(Boolean).join(" · ")}</p>
+      {problem && <p role="alert">{problem}</p>}
+      {full && !chosen && <p role="alert">You have used your {MAX_TRADES} trades.</p>}
+      <div className="controls">
+        <button type="button" className="primary" disabled={full && !chosen} onClick={onToggle}>
+          {chosen ? `Do not ${verb.toLowerCase()}` : verb}
+        </button>
+        <HelpMark term={buying ? "buy" : "sell"} />
+      </div>
+    </section>
   );
 }

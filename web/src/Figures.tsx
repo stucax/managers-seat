@@ -29,6 +29,15 @@ export function Person({ id, x, y, mood, active }: { id: string; x: number; y: n
   );
 }
 
+/** One person alone, beside text. */
+export function Avatar({ id, mood }: { id: string; mood: LevelState["mood"] }) {
+  return (
+    <svg viewBox="-16 -46 32 48" className="avatar" aria-hidden="true">
+      <Person id={id} x={0} y={0} mood={mood} active={false} />
+    </svg>
+  );
+}
+
 const PER_ROW = 40;
 
 /** One small building per borrower, two rows. The empty places are loans repaid or recovered. */

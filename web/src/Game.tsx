@@ -6,11 +6,35 @@ import { fromHash, remember } from "./link";
 import { Payout } from "./Payout";
 import { Report } from "./Report";
 import { useStored } from "./stored";
+import { at, Building, type Sign } from "./Town";
 import type { Game as GameState, GameReply, GameRequest, Scenario, Screen } from "./protocol";
 
 export type Ask = (request: GameRequest) => Promise<GameReply>;
 
 const BAD_LINK = "This link is not valid. It may be incomplete, or from an older version of the game.";
+
+// The weather over three houses says how hard each economy is.
+const WEATHER: Record<string, Sign[]> = {
+  base: ["flag", "", ""],
+  recession: ["", "storm", "down"],
+  severe: ["storm", "stopped", "storm"],
+};
+
+function Weather({ economy }: { economy: string }) {
+  return (
+    <svg viewBox="-46 -62 92 96" className="iso" aria-hidden="true">
+      {(WEATHER[economy] ?? []).map((sign, i) => {
+        const [x, y] = [[0, -24], [-24, 4], [6, 4]][i]!;
+        const p = at(x!, y!);
+        return (
+          <g key={i} transform={`translate(${p.x} ${p.y})`}>
+            <Building sector={["Software", "Chemicals", "Food"][i]!} risk={sign === "stopped" ? 0 : sign ? (sign === "flag" ? 1 : 5) : 3} sign={sign} scale={1.1} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 /** The seed only names a game. All the luck comes from the engine. */
 const newSeed = () => Math.floor(Math.random() * 1_000_000);
@@ -87,28 +111,22 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
       <main className="start">
         <h2>Take the manager's seat</h2>
         <p className="lead">
-          You run a fund of 80 loans to companies. Every quarter, read the news, sell what worries you
-          and buy something better.
+          Sell the loans that worry you, buy better ones. Earn for the owners without the lenders losing money.
         </p>
-        <p>
-          <strong>Your goal:</strong> earn as much as you can for the owners, without the lenders
-          losing money. It takes about 10 minutes.
-        </p>
-        <fieldset className="stories">
+        <fieldset className="economies">
           <legend>Choose the economy</legend>
           {scenarios.map((s) => (
             <label key={s.id}>
               <input type="radio" name="scenario" checked={s.id === scenario} onChange={() => setScenario(s.id)} />
-              <span>
-                <strong>{s.name}</strong>
-                {s.plain} {s.rate}
-              </span>
+              <Weather economy={s.id} />
+              <strong>{s.name}</strong>
+              <span>{s.rate}</span>
             </label>
           ))}
         </fieldset>
         <label className="tick">
           <input type="checkbox" checked={pro} onChange={changeView} />
-          <span>I know this market: show me the OC, IC and portfolio tests</span>
+          <span>Professional view: OC, IC and portfolio tests</span>
         </label>
         <div className="controls">
           <button type="button" className="primary" disabled={busy} onClick={() => start(newSeed())}>
@@ -125,7 +143,7 @@ export function Game({ scenarios, ask }: { scenarios: Scenario[]; ask: Ask }) {
     <div ref={top} tabIndex={-1} className="game" aria-label={`Quarter ${screen.quarter} of ${screen.quarters}`}>
       <div className="view">
         <button type="button" className="link" onClick={changeView}>
-          {pro ? "Switch to the simple view" : "Switch to the professional view"}
+          {pro ? "Simple view" : "Professional view"}
         </button>
       </div>
       {error && <p role="alert">{error}</p>}

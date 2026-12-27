@@ -98,7 +98,7 @@ export function Payout({ quarter, quarters, levels, pro, first, next, onDone }: 
               detailed={pro}
             />
           ) : (
-            <p className="key">Select anything in the drawing to see what it is and how it was worked out.</p>
+            <p className="key">Select anything in the drawing to see how it was worked out.</p>
           )}
         </div>
         <Drawing
@@ -113,11 +113,7 @@ export function Payout({ quarter, quarters, levels, pro, first, next, onDone }: 
         <section className="after" aria-label="This quarter">
           <div className="summary" data-shown={ended}>
             <h2>This quarter</h2>
-            {ended ? (
-              quarter.summary.map((line) => <p key={line}>{line}</p>)
-            ) : (
-              <p>The summary appears once the cash has been paid out.</p>
-            )}
+            {ended ? quarter.summary.map((line) => <p key={line}>{line}</p>) : <p>Shown once the cash is paid out.</p>}
           </div>
         </section>
       </main>

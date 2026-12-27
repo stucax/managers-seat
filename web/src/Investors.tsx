@@ -72,8 +72,7 @@ export function Investors({ onLearn }: { onLearn: () => void }) {
       <header>
         <h2>Who invests in CLOs?</h2>
         <p className="lead">
-          Almost only professionals. Each one picks a place in the queue: the safe classes at the top, or the riskier
-          ones at the bottom.
+          Almost only professionals. Each one picks a place in the queue.
         </p>
       </header>
 

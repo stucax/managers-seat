@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { HelpMark } from "./Explain";
 import type { ComplianceAfter, ComplianceRow, SimpleRule } from "./protocol";
 
@@ -8,18 +8,17 @@ type TableProps = {
   rows: ComplianceRow[];
   after: ComplianceAfter[] | null; // with the trades chosen so far
   onOpen: (row: ComplianceRow) => void;
+  children?: ReactNode;
 };
 
 /** Every test and limit, as a trustee report lists them. */
-export function ComplianceTable({ rows, after, onOpen }: TableProps) {
+export function ComplianceTable({ rows, after, onOpen, children }: TableProps) {
   const next = new Map(after?.map((row) => [row.id, row]));
   const groups = [...new Set(rows.map((row) => row.group))];
   return (
     <section className="compliance" aria-label="Compliance tests">
       <h3>Compliance tests</h3>
-      <p className="key">
-        Measured today, before the coming quarter. Select a test to see its rule and calculation.
-      </p>
+      <p className="key">Select a test to see its calculation.</p>
       <div className="tests">
         {groups.map((group) => (
           <table key={group} className={after ? "trading" : undefined}>
@@ -66,15 +65,7 @@ export function ComplianceTable({ rows, after, onOpen }: TableProps) {
           </table>
         ))}
       </div>
-      <details>
-        <summary>What is simpler here than in a real deal</summary>
-        <ul className="points">
-          <li>Two years of reinvestment and one of repayment. Real European deals usually reinvest for four or five years.</li>
-          <li>No Class F, no refinancing or call, one currency, and loans that all pay quarterly.</li>
-          <li>One fixed set of quality limits, instead of a matrix the manager can move around.</li>
-          <li>Rating scores, default odds, prices and delivery times are illustrative, not agency or market data.</li>
-        </ul>
-      </details>
+      {children}
     </section>
   );
 }
@@ -130,8 +121,7 @@ export function SimpleRules({ rules }: { rules: SimpleRule[] }) {
           </span>
         </summary>
         <p className="key">
-          A purchase may not break one of these, or make a broken one worse. Selling is always allowed.{" "}
-          <HelpMark term="rules" />
+          A purchase may not break one of these, or make it worse. <HelpMark term="rules" />
         </p>
         <dl>
           {rules.map((rule) => (
