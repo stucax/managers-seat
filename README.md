@@ -2,7 +2,7 @@
 
 An interactive simulator of a European CLO. You sit in the manager's chair, make decisions about a loan portfolio and watch every euro flow down the payment waterfall.
 
-**Status:** Phase 0 complete: project foundations and a [hand-built case](tests/golden/README.md) in Excel. The financial engine is not built yet.
+**Status:** Phase 1 complete. The engine runs the payment waterfall, the OC and IC tests and the final liquidation, and matches a [hand-built case](tests/golden/README.md) to the cent. The interface comes next.
 
 > Educational project. All data is synthetic, and all issuers, managers and banks are fictional. This is not investment advice.
 

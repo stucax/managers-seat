@@ -190,7 +190,7 @@ managers-seat/
 ├── CLAUDE.md
 ├── SPEC.md
 ├── README.md
-├── engine/          # deal, portfolio, credit, settlement, waterfall, tests, metrics, policy
+├── engine/          # deal, coverage, waterfall, metrics, rules, examples, credit, settlement, policy
 ├── tests/           # inclui golden/ com o Excel do caso à mão
 ├── research/        # Monte Carlo offline, schema.sql, queries.sql
 ├── web/             # React; sem lógica financeira
